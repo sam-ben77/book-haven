@@ -213,7 +213,7 @@ test('requires download confirmation and keeps completed files when removing que
     await window.getByRole('menuitem', { name: 'Download selected' }).click()
     await expect(window.getByText('1 queued, 0 already in Downloads, 1 skipped.')).toBeVisible()
     await window.getByText('Why books were skipped').click()
-    await expect(window.getByText(/Missing match: This book format is not supported/)).toBeVisible()
+    await expect(window.getByText(/Unsupported fixture: This book format is not supported/)).toBeVisible()
     await window.getByRole('button', { name: 'Downloads', exact: true }).click()
     const row = window.getByRole('row').filter({ hasText: title })
     await expect(row.getByText('Completed', { exact: true })).toBeVisible()

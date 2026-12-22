@@ -50,6 +50,28 @@ describe('catalog import', () => {
       expect(searchCatalogPage(db, '9780140328721', 0, { language: 'fr' }).total).toBe(0)
     } finally { db.close() }
   })
+  it('keeps the ISBN index current when books change', () => {
+    const db = openCatalog(':memory:')
+    try {
+      const total = (isbn: string): number => searchCatalogPage(db, isbn, 0).total
+      db.prepare('INSERT INTO books VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run('a', 'Guide', '', '', '', '', '978-0-14-032872-1,"odd\\,080442957X', '[]')
+      expect([total('9780140328721'), total('0-8044-2957-x')]).toEqual([1, 1])
+      db.prepare("UPDATE books SET isbn = '9780306406157' WHERE id = 'a'").run()
+      expect([total('9780140328721'), total('9780306406157')]).toEqual([0, 1])
+      db.prepare("DELETE FROM books WHERE id = 'a'").run()
+      expect(db.prepare('SELECT count(*) AS n FROM book_isbns').get()).toEqual({ n: 0 })
+    } finally { db.close() }
+  })
+  it('lists the most relevant text matches first', () => {
+    const db = openCatalog(':memory:')
+    try {
+      for (const [id, title] of [['long', 'A very long title that mentions whales once among many other words'], ['short', 'Whales']]) {
+        const row = db.prepare('INSERT INTO books VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, title, '', '', '', '', '', '[]')
+        db.prepare('INSERT INTO book_terms(rowid, title, author) VALUES (?, ?, ?)').run(row.lastInsertRowid, title, '')
+      }
+      expect(searchCatalogPage(db, 'whales', 0).books.map((book) => book.id)).toEqual(['short', 'long'])
+    } finally { db.close() }
+  })
   it('imports gzip JSONL and searches FTS, rolling back malformed files', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'book-catalog-'))
     const path = join(dir, 'records.json.gz')

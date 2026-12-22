@@ -58,7 +58,7 @@ it('adopts databases from before versioning without losing rows', async () => {
     catalog.pragma('user_version = 0')
     catalog.close()
     catalog = openCatalog(catalogPath)
-    expect(version(catalog)).toBe(2)
+    expect(version(catalog)).toBe(3)
     expect(catalog.prepare('SELECT id, format FROM books ORDER BY id').all()).toEqual([
       { id: 'gutenberg:84', format: 'epub' },
       { id: 'kept', format: '' }

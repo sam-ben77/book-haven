@@ -12,9 +12,6 @@ export function normalizeIsbnQuery(query: string): string {
   return /^(?:\d{9}[\dx]|\d{13})$/.test(isbn) ? isbn : ''
 }
 
-// Imported sources may store a comma-separated list of ISBNs, with or without hyphens.
-export const isbnFilter = `(@isbn <> '' AND instr(',' || lower(replace(replace(b.isbn, '-', ''), ' ', '')) || ',', ',' || @isbn || ',') > 0)`
-
 const languageNames = new Intl.DisplayNames(['en'], { type: 'language' })
 
 function languageCodes(code: string): string[] {
@@ -42,8 +39,8 @@ export function parseBookQuery(query: unknown, page: unknown, options: unknown =
 }
 
 /** SQL fragments are internal constants or constructed from the allowlisted sort. */
-export function readBookPage(db: Database.Database, fromAndWhere: string, order: string, page: number, params: Record<string, string>): BookPage {
-  const total = (db.prepare(`SELECT count(*) AS n ${fromAndWhere}`).get(params) as { n: number }).n
+export function readBookPage(db: Database.Database, fromAndWhere: string, order: string, page: number, params: Record<string, string>, countFrom = fromAndWhere): BookPage {
+  const total = (db.prepare(`SELECT count(*) AS n ${countFrom}`).get(params) as { n: number }).n
   const actualPage = Math.min(page, Math.max(0, Math.ceil(total / BOOK_PAGE_SIZE) - 1))
   const books = db.prepare(`SELECT b.id,b.title,b.author,b.year,b.language,b.format,b.isbn ${fromAndWhere}
     ORDER BY ${order} LIMIT @limit OFFSET @offset`).all({ ...params, limit: BOOK_PAGE_SIZE, offset: actualPage * BOOK_PAGE_SIZE }) as Omit<BookPage['books'][number], 'collections'>[]

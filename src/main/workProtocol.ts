@@ -3,13 +3,13 @@ import type { ActivitySnapshot } from '../shared/activity'
 
 // This is a private, main-to-worker protocol. Renderer IPC has its own fixed handlers.
 export const workMethods = [
-  'pause', 'settingsChanged', 'setupOverview', 'starterStatus', 'selectedShards',
+  'ready', 'pause', 'settingsChanged', 'setupOverview', 'starterStatus', 'selectedShards',
   'setupGenerate', 'setupStarter', 'setupBookManifests', 'setupSource', 'setupInventory',
   'setupManifest', 'setupPrepare', 'setupBuild',
   'inventoryCount', 'inventorySearch', 'inventoryImport', 'inventoryManifest', 'inventoryFolder',
-  'inventoryResume', 'libraryList', 'libraryAdd', 'libraryAddMany',
+  'inventoryResume', 'libraryAdd', 'libraryAddMany',
   'libraryRemove', 'libraryRemoveMany', 'catalogResolve', 'catalogCount', 'catalogCollections',
-  'catalogSearch', 'catalogImport', 'metadataShards', 'metadataShard',
+  'catalogImport', 'metadataShards', 'metadataShard',
   'metadataDownload', 'downloadMatchingIds', 'downloadsList', 'downloadsEnqueue',
   'downloadsEnqueueMany', 'downloadsPause', 'downloadsResume', 'downloadsRemove', 'downloadsFile', 'shutdown'
 ] as const satisfies readonly (keyof WorkService)[]

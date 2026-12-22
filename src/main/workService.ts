@@ -5,12 +5,12 @@ import { downloadMetadataShard, listMetadataShards, metadataShard } from './serv
 import { runAriaTorrent } from './services/bookTransfer'
 import { setBundledAria2Directory } from './services/aria2'
 import { openInventory, importInventory, searchInventory } from './services/inventory'
-import { catalogCollections, catalogDownloadIds, importCatalogResumable, MetadataImportChangedError, openCatalog, searchCatalogPage } from './services/catalog'
+import { catalogCollections, catalogDownloadIds, importCatalogResumable, MetadataImportChangedError, openCatalog } from './services/catalog'
 import { indexManifest } from './services/manifestIndex'
 import { createReleaseBinder } from './services/releaseLookup'
 import { indexManifestDirectory } from './services/manifestBatch'
 import { resolveBookCandidates } from './services/bookResolver'
-import { initializeLibrary, addBook, addBooks, removeBook, removeBooks, listBooks } from './services/library'
+import { initializeLibrary, addBook, addBooks, removeBook, removeBooks } from './services/library'
 import { JobActivity } from './jobActivity'
 import type { ActivitySnapshot, JobProgress } from '../shared/activity'
 import type { AppSettings } from '../shared/settings'
@@ -89,6 +89,8 @@ export function createWorkService(options: WorkOptions, publish: (snapshot: Acti
   }
 
   return {
+    /** Answers once the databases are open and migrated. */
+    ready: () => true,
     pause: (id: number) => activity.pause(id),
     settingsChanged: (next: AppSettings) => { settings = next; downloads.pump() },
     setupOverview: () => setup.overview(),
@@ -119,7 +121,6 @@ export function createWorkService(options: WorkOptions, publish: (snapshot: Acti
       if (!lastDirectory) throw new Error('No paused scan available')
       return scan(lastDirectory)
     },
-    libraryList: (query: string, page: number, opts: unknown) => listBooks(catalog, query, page, opts),
     libraryAdd: (id: string) => addBook(catalog, id),
     libraryAddMany: (ids: unknown) => addBooks(catalog, ids),
     libraryRemove: (id: string) => removeBook(catalog, id),
@@ -127,7 +128,6 @@ export function createWorkService(options: WorkOptions, publish: (snapshot: Acti
     catalogResolve: (id: string) => resolveBookCandidates(catalog, inventory, id),
     catalogCount: () => (catalog.prepare('SELECT count(*) AS total FROM books').get() as { total: number }).total,
     catalogCollections: () => catalogCollections(catalog),
-    catalogSearch: (query: unknown, page: unknown, opts: unknown) => searchCatalogPage(catalog, query, page, opts),
     catalogImport: (path: string, restart: boolean) => {
       const controller = new AbortController()
       return start('import', 'Import book metadata', async (progress) => {

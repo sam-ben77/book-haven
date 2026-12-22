@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3'
 import { BOOK_SELECTION_LIMIT, type BookPage } from '../../shared/inventory'
-import { collectionFilter, isbnFilter, languageFilter, normalizeIsbnQuery, parseBookQuery, readBookPage } from './bookPage'
+import { collectionFilter, languageFilter, normalizeIsbnQuery, parseBookQuery, readBookPage } from './bookPage'
+import { isbnMatches } from './isbnIndex'
 
 /** Library membership refers to catalog records; it does not imply a downloaded file. */
 export function initializeLibrary(db: Database.Database): void {
@@ -49,6 +50,6 @@ export function listBooks(db: Database.Database, input: unknown = '', requestedP
   const { query, page, lang, collection, order } = parseBookQuery(input, requestedPage, options)
   const term = `%${query.trim().replace(/[\\%_]/g, '\\$&')}%`
   const fromAndWhere = `FROM library_books l JOIN books b ON b.id=l.book_id
-    WHERE (b.title LIKE @term ESCAPE '\\' OR b.author LIKE @term ESCAPE '\\' OR b.isbn LIKE @term ESCAPE '\\' OR ${isbnFilter}) AND ${languageFilter} AND ${collectionFilter}`
+    WHERE (b.title LIKE @term ESCAPE '\\' OR b.author LIKE @term ESCAPE '\\' OR b.isbn LIKE @term ESCAPE '\\' OR b.rowid IN (${isbnMatches})) AND ${languageFilter} AND ${collectionFilter}`
   return readBookPage(db, fromAndWhere, order ?? 'l.added_at DESC, b.id', page, { term, isbn: normalizeIsbnQuery(query), lang, collection })
 }

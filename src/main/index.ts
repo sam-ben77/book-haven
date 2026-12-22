@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron'
 import { sourceFormats, type SetupShardId, type SourceFormat } from '../shared/databaseSetup'
 import { dirname, join } from 'node:path'
 import { realpath, stat } from 'node:fs/promises'
+import { SearchClient } from './searchClient'
 import { WorkClient } from './workClient'
 import { SettingsStore } from './services/settings'
 import { BOOK_SELECTION_LIMIT } from '../shared/inventory'
@@ -57,6 +58,7 @@ void app.whenReady().then(() => {
       }
     }
   )
+  const search = new SearchClient(initialSettings.databaseDirectory, () => work.call('ready'))
   let closing = false
   let confirmationOpen = false
   const trusted = (event: Electron.IpcMainInvokeEvent): void => {
@@ -369,7 +371,7 @@ void app.whenReady().then(() => {
   ipcMain.handle('library:list', (event, query: unknown, page: unknown, options: unknown) => {
     trusted(event)
     if (typeof query !== 'string' || typeof page !== 'number') throw new Error('Invalid library query')
-    return work.call('libraryList', query, page, options)
+    return search.search('library', query, page, options)
   })
   ipcMain.handle('library:add', (event, id: unknown) => {
     trusted(event)
@@ -404,7 +406,7 @@ void app.whenReady().then(() => {
   })
   ipcMain.handle('catalog:search', (event, query: unknown, page: unknown, options: unknown) => {
     trusted(event)
-    return work.call('catalogSearch', query, page, options)
+    return search.search('catalog', query, page, options)
   })
   ipcMain.handle('catalog:import', async (event, restart: unknown) => {
     trusted(event)
@@ -570,6 +572,7 @@ void app.whenReady().then(() => {
     event.preventDefault()
     if (closing) return
     closing = true
+    search.close()
     void work
       .shutdown()
       .catch((error: unknown) => console.error('Book Haven background shutdown:', error))

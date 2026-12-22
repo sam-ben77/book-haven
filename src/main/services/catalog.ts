@@ -15,7 +15,6 @@ import type {
 } from '../../shared/metadataImport'
 import {
   collectionFilter,
-  isbnFilter,
   languageFilter,
   normalizeIsbnQuery,
   parseBookQuery,
@@ -24,6 +23,7 @@ import {
 import { bookMd5 } from './bookResolver'
 import { createBookManifestHintRecorder } from './bookManifestPlan'
 import { mergeCatalogPaths, nativeCatalogSources, normalizePaths } from './catalogSources'
+import { createIsbnIndex, isbnMatches } from './isbnIndex'
 import { openDatabase, type Migration } from './migrations'
 import type { BindRelease } from './releaseLookup'
 
@@ -55,7 +55,7 @@ function setGutenbergFormat(db: Database.Database): void {
   db.exec("UPDATE books SET format = 'epub' WHERE id >= 'gutenberg:' AND id < 'gutenberg;' AND format = ''")
 }
 
-const catalogMigrations: readonly Migration[] = [createCatalogSchema, setGutenbergFormat]
+const catalogMigrations: readonly Migration[] = [createCatalogSchema, setGutenbergFormat, createIsbnIndex]
 
 export function openCatalog(path: string): Database.Database {
   return openDatabase(path, catalogMigrations, 'FULL')
@@ -508,11 +508,29 @@ export function importCatalogResumable(
   })
 }
 
-const catalogMatches = (isbn: string): string => `FROM books b WHERE b.rowid IN (
-  SELECT rowid FROM book_terms WHERE book_terms MATCH @expression
-  ${isbn ? `UNION SELECT b.rowid FROM books b WHERE b.isbn <> '' AND ${isbnFilter}` : ''}
-) AND ${languageFilter} AND ${collectionFilter}`
-const catalogOrder = 'b.title COLLATE NOCASE ASC, b.id'
+const termMatches = 'FROM book_terms WHERE book_terms MATCH @expression'
+const titleOrder = 'b.title COLLATE NOCASE ASC, b.id'
+
+/** Text searches list the best matches first; ISBN searches have few results and list them by title. */
+function catalogMatches({ isbn, lang, collection }: Record<string, string>): {
+  from: string
+  order: string
+  countFrom?: string
+} {
+  const filters = `${languageFilter} AND ${collectionFilter}`
+  if (isbn)
+    return {
+      from: `FROM books b WHERE b.rowid IN (SELECT rowid ${termMatches} UNION ${isbnMatches}) AND ${filters}`,
+      order: titleOrder
+    }
+  return {
+    from: `FROM book_terms JOIN books b ON b.rowid = book_terms.rowid WHERE book_terms MATCH @expression AND ${filters}`,
+    // FTS5 sorts by rank itself, so only the rows of one page are read from books.
+    order: 'book_terms.rank',
+    // Without filters, counting does not need the books table.
+    ...(lang || collection ? {} : { countFrom: termMatches })
+  }
+}
 
 function catalogExpression(query: string): string {
   return (query.match(/[\p{L}\p{N}]+/gu)?.slice(0, 20) ?? []).map((token) => `"${token}"`).join(' AND ')
@@ -546,17 +564,17 @@ export function searchCatalogPage(
   const { query, page, lang, collection, order } = parseBookQuery(input, requestedPage, options)
   const params = catalogSearchParams(query, lang, collection)
   if (!params.expression) return { books: [], total: 0, page: 0 }
-  return readBookPage(db, catalogMatches(params.isbn ?? ''), order ?? catalogOrder, page, params)
+  const matches = catalogMatches(params)
+  return readBookPage(db, matches.from, order ?? matches.order, page, params, matches.countFrom)
 }
 
 export function catalogDownloadIds(db: Database.Database, input: unknown, options?: unknown): string[] {
   const { query, lang, collection, order } = parseBookQuery(input, 0, options)
   const params = catalogSearchParams(query, lang, collection)
   if (!params.expression) return []
+  const matches = catalogMatches(params)
   const rows = db
-    .prepare(
-      `SELECT b.id ${catalogMatches(params.isbn ?? '')} ORDER BY ${order ?? catalogOrder} LIMIT @limit`
-    )
+    .prepare(`SELECT b.id ${matches.from} ORDER BY ${order ?? matches.order} LIMIT @limit`)
     .all({ ...params, limit: BOOK_SELECTION_LIMIT + 1 }) as { id: string }[]
   if (rows.length > BOOK_SELECTION_LIMIT)
     throw new Error('Too many matching books. Refine the search or select a smaller batch.')

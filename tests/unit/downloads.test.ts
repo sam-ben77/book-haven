@@ -128,7 +128,7 @@ it('batches unique IDs, tracks skips, limits concurrency and preserves the origi
     expect(queue.enqueueMany([ids[0], ids[1], ids[2], ids[2], 'missing'])).toMatchObject({
       queued: 3,
       existing: 0,
-      skipped: [{ bookId: 'missing' }]
+      skipped: [{ bookId: 'missing', title: '' }]
     })
     expect(queue.enqueueMany([ids[0]])).toEqual({ queued: 0, existing: 1, skipped: [] })
     await vi.waitFor(() => expect(transfer).toHaveBeenCalledTimes(2))

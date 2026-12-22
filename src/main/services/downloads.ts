@@ -143,6 +143,11 @@ export class DownloadQueue {
     const insert = this.db
       .prepare(`INSERT INTO downloads (id,book_id,title,fileName,size,status,error,btih,md5,"index",directory,archivePath,member,nativePath)
       VALUES (@id,@book_id,@title,@fileName,@size,@status,@error,@btih,@md5,@index,@directory,@archivePath,@member,@nativePath)`)
+    const findTitle = this.deps.catalog.prepare('SELECT title FROM books WHERE id = ?')
+    const skip = (bookId: string, reason: string): void => {
+      const book = findTitle.get(bookId) as { title: string } | undefined
+      result.skipped.push({ bookId, title: book?.title ?? '', reason })
+    }
     this.db.transaction(() => {
       const { count } = this.db.prepare('SELECT count(*) AS count FROM downloads').get() as { count: number }
       for (const id of ids) {
@@ -151,11 +156,11 @@ export class DownloadQueue {
           continue
         }
         if (count + result.queued >= maxJobs) {
-          result.skipped.push({ bookId: id, reason: 'The download queue is full.' })
+          skip(id, 'The download queue is full.')
           continue
         }
         const job = this.prepareJob(id, directory)
-        if (typeof job === 'string') result.skipped.push({ bookId: id, reason: job })
+        if (typeof job === 'string') skip(id, job)
         else {
           insert.run({
             ...job,

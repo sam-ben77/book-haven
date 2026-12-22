@@ -1,6 +1,6 @@
 ## What the app does:
 
-1. Using the `torrents.json` file, it downloads most if not all of the torrent files, including the metadata. This requires about 4–5 GB of disk space.
+1. The app fetches the current `torrents.json` list and downloads most if not all of the torrent files, including the metadata. This requires about 4–5 GB of disk space.
    You can optionally skip downloading most of the other torrent files if you only want the metadata. Preserving these torrents is why this step is here, but know that it is required for step 3 and building the database.
 2. The app downloads the metadata torrents—only the ones that include book information. I haven't programmed the app to download the cover art and some other information and stuff the torrents have. It's over 2 TB in size. There is an option to download it anyways, but know that the app doesn't use it currently.
 3. The app then uses the metadata to build an entire searchable database right on your disk. It maps each and every book in that database to its torrent file and the index in that file list of that torrent so search and single book downloading work.
@@ -17,7 +17,7 @@ For downloading, the app currently makes use of Aria2c.
 
 ## What's missing:
 
-Well, being its first release, not every feature I'd planned for it is there. I still have a lot of adjustments in mind, particularly about the torrent metadata discovery, progress reporting on torrent downloads, and the app's interface in general.
+Well, being its first release, not every feature I'd planned for it is there. I still have a lot of adjustments in mind, particularly about the torrent metadata discovery and the app's interface in general.
 
 ## Download
 
@@ -33,8 +33,6 @@ Once a release is published, download the file for your platform from [GitHub Re
 
 ## Building
 
-See [build and release instructions](docs/releases.md) to run the GitHub workflow without publishing or publish installers from a version tag.
-
 You'll need npm with Node.js 22 (`>=22.12.0`) or later.
 
 ```sh
@@ -42,6 +40,11 @@ git clone https://github.com/sam-ben77/book-haven
 cd book-haven
 npm install
 npm run build
+```
+
+Downloads in a development build need `aria2c` on your `PATH`; installers include it. `npm run check:aria2` checks your copy.
+
+To build installers on GitHub without publishing them, run the `desktop-build.yml` workflow by hand. Pushing a version tag such as `v0.0.1` also publishes a release.
 
 ## Donation
 

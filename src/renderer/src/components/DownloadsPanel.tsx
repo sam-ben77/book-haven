@@ -19,6 +19,17 @@ function readableSize(bytes: number): string {
   return `${(bytes / 1024 ** unit).toLocaleString(undefined, { maximumFractionDigits: 1 })} ${['B', 'KiB', 'MiB', 'GiB'][unit]}`
 }
 
+function TransferProgress({ id, title }: { id: string; title: string }): React.JSX.Element | null {
+  const percent = useActivity((state) => state?.downloads.transfers.find((transfer) => transfer.id === id)?.percent)
+  if (percent === undefined) return null
+  return (
+    <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+      <progress className="h-1.5 w-24 accent-primary" max={100} value={percent} aria-label={`Download progress for ${title}`} />
+      <span className="tabular-nums">{percent}%</span>
+    </div>
+  )
+}
+
 type Action = 'pause' | 'resume' | 'remove' | 'open'
 
 export function DownloadsPanel({ onBrowse }: { onBrowse: () => void }): React.JSX.Element {
@@ -148,6 +159,7 @@ export function DownloadsPanel({ onBrowse }: { onBrowse: () => void }): React.JS
                     >
                       {labels[item.status]}
                     </span>
+                    {item.status === 'downloading' && <TransferProgress id={item.id} title={item.title} />}
                     {item.error && <p className="mt-1 text-xs text-muted-foreground">{item.error}</p>}
                   </td>
                   <td>

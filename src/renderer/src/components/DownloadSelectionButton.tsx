@@ -55,7 +55,7 @@ export function BookActionsMenu({ selection, disabled, matching, onUpdate, onCle
             <details className="mt-1">
               <summary className="w-fit underline-offset-3 hover:underline">Why books were skipped</summary>
               <ul className="my-2 max-h-48 list-disc overflow-auto pl-5 [overflow-wrap:anywhere]">
-                {result.skipped.map(({ bookId, reason }) => <li key={bookId}>{bookId}: {reason}</li>)}
+                {result.skipped.map(({ bookId, title, reason }) => <li key={bookId}>{title || bookId}: {reason}</li>)}
               </ul>
             </details>
           )}

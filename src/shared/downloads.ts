@@ -17,7 +17,7 @@ export interface DownloadItem {
 export interface BulkDownloadResult {
   queued: number
   existing: number
-  skipped: { bookId: string; reason: string }[]
+  skipped: { bookId: string; title: string; reason: string }[]
 }
 
 export interface DownloadsApi {

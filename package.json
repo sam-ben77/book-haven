@@ -25,12 +25,12 @@
     "lint": "eslint . --max-warnings=0",
     "test:unit": "vitest run",
     "test:e2e": "install-electron && npm run build && playwright test",
-    "test": "npm run typecheck && npm run lint && npm run test:unit && npm run test:e2e"
+    "test": "npm run typecheck && npm run lint && npm run test:unit && npm run test:e2e",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@duckdb/node-api": "1.4.4-r.1",
-    "bencode": "^4.0.1",
     "better-sqlite3": "^13.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -54,6 +54,7 @@
     "@typescript-eslint/eslint-plugin": "^8.23.0",
     "@typescript-eslint/parser": "^8.23.0",
     "@vitejs/plugin-react": "^5.1.4",
+    "@vitest/coverage-v8": "^5.1.2",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
