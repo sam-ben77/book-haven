@@ -8,6 +8,8 @@ export interface DownloadItem {
   fileName: string
   size: number
   fromArchive?: boolean
+  /** Fetched over HTTPS from Project Gutenberg instead of BitTorrent. */
+  direct?: boolean
   status: DownloadStatus
   error: string | null
 }

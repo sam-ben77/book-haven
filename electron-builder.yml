@@ -8,6 +8,14 @@ files:
   - out/renderer/**/*
   - package.json
 asar: true
+# Security switches in the Electron binary. CI checks them with scripts/verify-fuses.mjs.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  resetAdHocDarwinSignature: true
 asarUnpack:
   - '**/node_modules/@duckdb/node-bindings-*/**/*'
   - '**/node_modules/better-sqlite3/{build/Release,prebuilds}/*.node'

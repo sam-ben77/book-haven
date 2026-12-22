@@ -2,12 +2,17 @@ import { link, lstat, mkdir, mkdtemp, opendir, readFile, rm, rmdir, writeFile } 
 import { join, resolve } from 'node:path'
 
 const active = new Set<string>()
+const stageNamePattern = /^[a-f0-9]{40}-[1-9][0-9]{0,5}(?:-[a-f0-9]{32})?$/
 const missing = (error: unknown): boolean => (error as NodeJS.ErrnoException).code === 'ENOENT'
 
 async function directory(path: string): Promise<void> {
-  try { await mkdir(path, { mode: 0o700 }) }
-  catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error }
-  if (!(await lstat(path)).isDirectory()) throw new Error('The torrent work directory is not a regular directory.')
+  try {
+    await mkdir(path, { mode: 0o700 })
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+  }
+  if (!(await lstat(path)).isDirectory())
+    throw new Error('The torrent work directory is not a regular directory.')
 }
 
 /** aria2 can touch adjacent-file fragments and control files as well as the selected payload. */
@@ -21,18 +26,30 @@ async function checkWorkTree(path: string, signal: AbortSignal): Promise<void> {
       const file = join(folder, entry.name)
       const info = await lstat(file)
       if (info.isDirectory()) await check(file, depth + 1)
-      else if (!info.isFile() || info.nlink !== 1) throw new Error('The torrent work directory contains an unexpected file or link.')
+      else if (!info.isFile() || info.nlink !== 1)
+        throw new Error('The torrent work directory contains an unexpected file or link.')
     }
   }
   await check(path, 0)
 }
 
 async function writeManifest(path: string, bytes: Buffer): Promise<void> {
-  try { await writeFile(path, bytes, { flag: 'wx', mode: 0o600 }); return }
-  catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error }
+  try {
+    await writeFile(path, bytes, { flag: 'wx', mode: 0o600 })
+    return
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+  }
   const info = await lstat(path)
-  if (!info.isFile() || info.nlink !== 1 || info.size !== bytes.length || !(await readFile(path)).equals(bytes)) {
-    throw new Error('The saved torrent work manifest does not match the current manifest. Move its work folder aside and retry.')
+  if (
+    !info.isFile() ||
+    info.nlink !== 1 ||
+    info.size !== bytes.length ||
+    !(await readFile(path)).equals(bytes)
+  ) {
+    throw new Error(
+      'The saved torrent work manifest does not match the current manifest. Move its work folder aside and retry.'
+    )
   }
 }
 
@@ -46,8 +63,14 @@ export interface TorrentStage {
 }
 
 /** Stable work folders are private to a release/file pair. Failed and paused transfers retain their pieces. */
-export async function withTorrentStage<T>(root: string, name: string | undefined, manifest: Buffer, signal: AbortSignal, work: (stage: TorrentStage) => Promise<T>): Promise<T> {
-  if (name !== undefined && !/^[a-f0-9]{40}-[1-9][0-9]{0,5}(?:-[a-f0-9]{32})?$/.test(name)) throw new Error('Invalid torrent work key.')
+export async function withTorrentStage<T>(
+  root: string,
+  name: string | undefined,
+  manifest: Buffer,
+  signal: AbortSignal,
+  work: (stage: TorrentStage) => Promise<T>
+): Promise<T> {
+  if (name !== undefined && !stageNamePattern.test(name)) throw new Error('Invalid torrent work key.')
   const base = join(root, '.partial')
   if (name) await directory(base)
   const path = name ? join(base, name) : await mkdtemp(join(root, '.torrent-'))
@@ -57,25 +80,49 @@ export async function withTorrentStage<T>(root: string, name: string | undefined
   let complete = false
   try {
     await directory(path)
-    const data = join(path, 'data'), torrent = join(path, 'source.torrent')
+    const data = join(path, 'data'),
+      torrent = join(path, 'source.torrent')
     await directory(data)
     await writeManifest(torrent, manifest)
     const payload = join(data, 'payload')
     const published: TorrentStage['published'] = async (output, expectedSize) => {
-      const final = await lstat(output, { bigint: true }).catch((error: unknown) => { if (missing(error)) return null; throw error })
+      const final = await lstat(output, { bigint: true }).catch((error: unknown) => {
+        if (missing(error)) return null
+        throw error
+      })
       if (!final) return false
-      const staged = await lstat(payload, { bigint: true }).catch((error: unknown) => { if (missing(error)) return null; throw error })
-      if (!staged?.isFile() || !final.isFile() || staged.size !== BigInt(expectedSize) || final.size !== staged.size || !staged.ino || final.ino !== staged.ino || final.dev !== staged.dev) {
-        throw new Error('This shard already exists in the metadata folder. Choose it with Import or resume metadata.')
+      const staged = await lstat(payload, { bigint: true }).catch((error: unknown) => {
+        if (missing(error)) return null
+        throw error
+      })
+      if (
+        !staged?.isFile() ||
+        !final.isFile() ||
+        staged.size !== BigInt(expectedSize) ||
+        final.size !== staged.size ||
+        !staged.ino ||
+        final.ino !== staged.ino ||
+        final.dev !== staged.dev
+      ) {
+        throw new Error(
+          'This shard already exists in the metadata folder. Choose it with Import or resume metadata.'
+        )
       }
       return true
     }
-    const result = await work({ path, data, torrent, published, async publish(output, expectedSize) {
-      const info = await lstat(payload)
-      if (!info.isFile() || info.nlink !== 1 || info.size !== expectedSize) throw new Error('The downloaded metadata has an unexpected size or type.')
-      signal.throwIfAborted()
-      await link(payload, output)
-    } })
+    const result = await work({
+      path,
+      data,
+      torrent,
+      published,
+      async publish(output, expectedSize) {
+        const info = await lstat(payload)
+        if (!info.isFile() || info.nlink !== 1 || info.size !== expectedSize)
+          throw new Error('The downloaded metadata has an unexpected size or type.')
+        signal.throwIfAborted()
+        await link(payload, output)
+      }
+    })
     complete = true
     return result
   } finally {
@@ -83,6 +130,28 @@ export async function withTorrentStage<T>(root: string, name: string | undefined
       await rm(path, { recursive: true, force: true, maxRetries: 2 }).catch(() => undefined)
       if (name) await rmdir(base).catch(() => undefined)
     }
+    active.delete(lock)
+  }
+}
+
+/** Delete the retained pieces of a transfer that will not be resumed. */
+export async function discardTorrentStage(root: string, name: string): Promise<void> {
+  if (!stageNamePattern.test(name)) throw new Error('Invalid torrent work key.')
+  const base = join(root, '.partial')
+  const info = await lstat(base).catch((error: unknown) => {
+    if (missing(error)) return null
+    throw error
+  })
+  if (!info) return
+  if (!info.isDirectory()) throw new Error('The torrent work directory is not a regular directory.')
+  const path = join(base, name)
+  const lock = resolve(path)
+  if (active.has(lock)) throw new Error('This torrent file is already transferring.')
+  active.add(lock)
+  try {
+    await rm(path, { recursive: true, force: true, maxRetries: 2 })
+    await rmdir(base).catch(() => undefined) // Other transfers may still use it.
+  } finally {
     active.delete(lock)
   }
 }

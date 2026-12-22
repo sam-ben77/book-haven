@@ -1,37 +1,18 @@
 import { _electron as electron } from '@playwright/test'
 import { DuckDBInstance } from '@duckdb/node-api'
-import { access, mkdtemp, readdir, rm } from 'node:fs/promises'
+import { access, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { dirname, join, resolve } from 'node:path'
+import { findPackagedExecutable } from './packaged-executable.mjs'
 
 const run = promisify(execFile)
 
-async function findPackagedExecutable() {
-  const suffixes = {
-    win32: /^win(?:-.*)?-unpacked$/,
-    linux: /^linux(?:-.*)?-unpacked$/,
-    darwin: /^mac(?:-.*)?$/
-  }
-  const filenames = {
-    win32: 'Book Haven.exe',
-    linux: 'book-haven',
-    darwin: join('Book Haven.app', 'Contents', 'MacOS', 'Book Haven')
-  }
-  const directories = await readdir('release', { withFileTypes: true })
-  const candidates = []
-  for (const entry of directories) {
-    if (!entry.isDirectory() || !suffixes[process.platform]?.test(entry.name)) continue
-    const filename = resolve('release', entry.name, filenames[process.platform])
-    if (await access(filename).then(() => true, () => false)) candidates.push(filename)
-  }
-  if (candidates.length !== 1) throw new Error('Expected one packaged executable in release/. Pass its path explicitly.')
-  return candidates[0]
-}
-
+// Playwright drives the main process through --inspect, which release builds refuse.
+// Test the separate build from `npm run package:smoke`, which only differs in that switch.
 const input = process.argv[2]
-const executablePath = input ? resolve(input) : await findPackagedExecutable()
+const executablePath = input ? resolve(input) : await findPackagedExecutable(join('release', 'smoke'))
 const resources = process.platform === 'darwin' ? join(dirname(executablePath), '..', 'Resources') : join(dirname(executablePath), 'resources')
 const aria2 = join(resources, 'aria2')
 const downloadEngine = join(aria2, process.platform === 'win32' ? 'aria2c.exe' : 'aria2c')

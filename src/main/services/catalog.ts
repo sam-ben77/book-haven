@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3'
+import type Database from 'better-sqlite3'
 import { createHash, type Hash } from 'node:crypto'
 import { constants, type BigIntStats } from 'node:fs'
 import { lstat, open, type FileHandle } from 'node:fs/promises'
@@ -7,11 +7,24 @@ import { addAbortSignal, Readable } from 'node:stream'
 import { setImmediate } from 'node:timers/promises'
 import { createGunzip } from 'node:zlib'
 import { BOOK_SELECTION_LIMIT, type BookPage } from '../../shared/inventory'
-import type { MetadataImportCounts, MetadataImportProgress, MetadataImportResult, MetadataImportUpdate } from '../../shared/metadataImport'
-import { collectionFilter, isbnFilter, languageFilter, normalizeIsbnQuery, parseBookQuery, readBookPage } from './bookPage'
+import type {
+  MetadataImportCounts,
+  MetadataImportProgress,
+  MetadataImportResult,
+  MetadataImportUpdate
+} from '../../shared/metadataImport'
+import {
+  collectionFilter,
+  isbnFilter,
+  languageFilter,
+  normalizeIsbnQuery,
+  parseBookQuery,
+  readBookPage
+} from './bookPage'
 import { bookMd5 } from './bookResolver'
 import { createBookManifestHintRecorder } from './bookManifestPlan'
 import { mergeCatalogPaths, nativeCatalogSources, normalizePaths } from './catalogSources'
+import { openDatabase, type Migration } from './migrations'
 import type { BindRelease } from './releaseLookup'
 
 const CHUNK_BYTES = 64 * 1024
@@ -21,10 +34,7 @@ const BATCH_RECORDS = 500
 const activeImports = new WeakSet<Database.Database>()
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
 
-export function openCatalog(path: string): Database.Database {
-  const db = new Database(path)
-  db.pragma('journal_mode = WAL')
-  db.pragma('synchronous = FULL')
+function createCatalogSchema(db: Database.Database): void {
   db.exec(`CREATE TABLE IF NOT EXISTS books (id TEXT PRIMARY KEY, title TEXT NOT NULL, author TEXT NOT NULL, year TEXT NOT NULL, language TEXT NOT NULL, format TEXT NOT NULL, isbn TEXT NOT NULL, paths TEXT NOT NULL);
     CREATE VIRTUAL TABLE IF NOT EXISTS book_terms USING fts5(title, author, content='books', content_rowid='rowid', tokenize='unicode61 remove_diacritics 2');
     CREATE INDEX IF NOT EXISTS books_id_nocase ON books(id COLLATE NOCASE);
@@ -38,11 +48,25 @@ export function openCatalog(path: string): Database.Database {
       inserted INTEGER NOT NULL, updated INTEGER NOT NULL, unchanged INTEGER NOT NULL,
       complete INTEGER NOT NULL, revision INTEGER NOT NULL
     );`)
-  return db
+}
+
+// Earlier imports left the format empty, although Project Gutenberg offers its texts as EPUB.
+function setGutenbergFormat(db: Database.Database): void {
+  db.exec("UPDATE books SET format = 'epub' WHERE id >= 'gutenberg:' AND id < 'gutenberg;' AND format = ''")
+}
+
+const catalogMigrations: readonly Migration[] = [createCatalogSchema, setGutenbergFormat]
+
+export function openCatalog(path: string): Database.Database {
+  return openDatabase(path, catalogMigrations, 'FULL')
 }
 
 export class MetadataImportChangedError extends Error {
-  constructor() { super('The metadata file changed. Reselect the original file or explicitly restart with the changed file.') }
+  constructor() {
+    super(
+      'The metadata file changed. Reselect the original file or explicitly restart with the changed file.'
+    )
+  }
 }
 
 interface SelectedMetadata {
@@ -62,27 +86,52 @@ async function checkSnapshot(file: SelectedMetadata): Promise<void> {
     file.handle.stat({ bigint: true }),
     lstat(file.path, { bigint: true }).catch(() => null)
   ])
-  if (!opened.isFile() || !selected?.isFile() || snapshot(opened) !== file.snapshot || snapshot(selected) !== file.snapshot) {
+  if (
+    !opened.isFile() ||
+    !selected?.isFile() ||
+    snapshot(opened) !== file.snapshot ||
+    snapshot(selected) !== file.snapshot
+  ) {
     throw new MetadataImportChangedError()
   }
 }
 
-async function withSelectedMetadata<T>(db: Database.Database, path: string, run: (file: SelectedMetadata) => Promise<T>): Promise<T> {
-  if (activeImports.has(db) || db.inTransaction) throw new Error('A catalog operation is already in progress.')
+async function withSelectedMetadata<T>(
+  db: Database.Database,
+  path: string,
+  run: (file: SelectedMetadata) => Promise<T>
+): Promise<T> {
+  if (activeImports.has(db) || db.inTransaction)
+    throw new Error('A catalog operation is already in progress.')
   activeImports.add(db)
   try {
     const selectedPath = resolve(path)
-    const stat = await lstat(selectedPath, { bigint: true }).catch(() => { throw new Error('Could not open the selected metadata file.') })
-    if (!stat.isFile() || stat.size > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('Select a regular metadata file of supported size.')
+    const stat = await lstat(selectedPath, { bigint: true }).catch(() => {
+      throw new Error('Could not open the selected metadata file.')
+    })
+    if (!stat.isFile() || stat.size > BigInt(Number.MAX_SAFE_INTEGER))
+      throw new Error('Select a regular metadata file of supported size.')
     // Open once so replacements of the selected path cannot redirect the read stream.
     const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0)
-    const handle = await open(selectedPath, flags).catch(() => { throw new Error('Could not open the selected metadata file.') })
+    const handle = await open(selectedPath, flags).catch(() => {
+      throw new Error('Could not open the selected metadata file.')
+    })
     try {
-      const file = { path: selectedPath, handle, size: Number(stat.size), snapshot: snapshot(stat), gzip: selectedPath.toLowerCase().endsWith('.gz') }
+      const file = {
+        path: selectedPath,
+        handle,
+        size: Number(stat.size),
+        snapshot: snapshot(stat),
+        gzip: selectedPath.toLowerCase().endsWith('.gz')
+      }
       await checkSnapshot(file)
       return await run(file)
-    } finally { await handle.close() }
-  } finally { activeImports.delete(db) }
+    } finally {
+      await handle.close()
+    }
+  } finally {
+    activeImports.delete(db)
+  }
 }
 
 async function* readFileChunks(file: SelectedMetadata, signal?: AbortSignal): AsyncGenerator<Buffer> {
@@ -97,7 +146,10 @@ async function* readFileChunks(file: SelectedMetadata, signal?: AbortSignal): As
 
 async function* metadataChunks(file: SelectedMetadata, signal?: AbortSignal): AsyncGenerator<Buffer> {
   const chunks = readFileChunks(file, signal)
-  if (!file.gzip) { yield* chunks; return }
+  if (!file.gzip) {
+    yield* chunks
+    return
+  }
   if (signal?.aborted) return
   const source = Readable.from(chunks, { objectMode: false, highWaterMark: CHUNK_BYTES })
   const input = createGunzip({ chunkSize: CHUNK_BYTES })
@@ -107,11 +159,19 @@ async function* metadataChunks(file: SelectedMetadata, signal?: AbortSignal): As
     yield* source.pipe(input) as AsyncIterable<Buffer>
   } catch (error) {
     if (signal?.aborted && error instanceof Error && error.name === 'AbortError') return
-    if (error instanceof Error && 'code' in error && typeof error.code === 'string' && error.code.startsWith('Z_')) {
+    if (
+      error instanceof Error &&
+      'code' in error &&
+      typeof error.code === 'string' &&
+      error.code.startsWith('Z_')
+    ) {
       throw new Error('Invalid or truncated gzip metadata file.', { cause: error })
     }
     throw error
-  } finally { source.destroy(); input.destroy() }
+  } finally {
+    source.destroy()
+    input.destroy()
+  }
 }
 
 /** Split before decoding so an unterminated or compressed-overlong line cannot grow unbounded. */
@@ -135,7 +195,10 @@ async function* metadataLines(chunks: AsyncIterable<Buffer>, signal?: AbortSigna
         }
         part.copy(carry, size)
         size = length
-        if (newline >= 0) { yield carry.subarray(0, size); size = 0 }
+        if (newline >= 0) {
+          yield carry.subarray(0, size)
+          size = 0
+        }
       }
       start = end
     }
@@ -143,10 +206,24 @@ async function* metadataLines(chunks: AsyncIterable<Buffer>, signal?: AbortSigna
   if (size && !signal?.aborted) yield carry.subarray(0, size)
 }
 
-interface CatalogRecord { id: string; title: string; author: string; year: string; language: string; format: string; isbn: string; paths: string; collections: string[] }
+interface CatalogRecord {
+  id: string
+  title: string
+  author: string
+  year: string
+  language: string
+  format: string
+  isbn: string
+  paths: string
+  collections: string[]
+}
 
-function text(value: unknown): string { return typeof value === 'string' ? value.slice(0, 10000) : typeof value === 'number' ? String(value) : '' }
-function object(value: unknown): Record<string, unknown> { return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {} }
+function text(value: unknown): string {
+  return typeof value === 'string' ? value.slice(0, 10000) : typeof value === 'number' ? String(value) : ''
+}
+function object(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
+}
 
 function textList(value: unknown): string {
   if (!Array.isArray(value)) return text(value)
@@ -170,17 +247,27 @@ function parseRecord(bytes: Buffer, offset: number): CatalogRecord | null {
     if (offset === 0 && line.startsWith('\uFEFF')) line = line.slice(1)
     if (!line.trim()) return null
     value = JSON.parse(line)
-  } catch { throw new Error(`Invalid metadata JSON or UTF-8 at uncompressed byte ${offset}.`) }
+  } catch {
+    throw new Error(`Invalid metadata JSON or UTF-8 at uncompressed byte ${offset}.`)
+  }
   const raw = object(value)
   const src = object(raw._source ?? raw)
   const data = object(src.file_unified_data)
   const id = text(src.id || raw._id)
-  if (!id || !Object.keys(data).length) throw new Error(`Unsupported metadata record at uncompressed byte ${offset}: missing ID or file_unified_data.`)
+  if (!id || !Object.keys(data).length)
+    throw new Error(
+      `Unsupported metadata record at uncompressed byte ${offset}: missing ID or file_unified_data.`
+    )
   const provenance = nativeCatalogSources(src, data, bookMd5(id))
   return {
-    id, title: text(data.title_best), author: text(data.author_best), year: text(data.year_best),
-    language: textList(data.most_likely_language_codes || data.language_codes), format: text(data.extension_best),
-    isbn: textList(object(data.identifiers_unified).isbn), ...provenance
+    id,
+    title: text(data.title_best),
+    author: text(data.author_best),
+    year: text(data.year_best),
+    language: textList(data.most_likely_language_codes || data.language_codes),
+    format: text(data.extension_best),
+    isbn: textList(object(data.identifiers_unified).isbn),
+    ...provenance
   }
 }
 
@@ -200,7 +287,9 @@ function catalogInserts(db: Database.Database) {
       for (const collection of record.collections) source.run(record.id, collection)
       if (record.paths !== '[]') recordHints(record.paths)
     },
-    insert: db.prepare('INSERT INTO books VALUES (@id, @title, @author, @year, @language, @format, @isbn, @paths) ON CONFLICT(id) DO NOTHING'),
+    insert: db.prepare(
+      'INSERT INTO books VALUES (@id, @title, @author, @year, @language, @format, @isbn, @paths) ON CONFLICT(id) DO NOTHING'
+    ),
     index: db.prepare('INSERT INTO book_terms(rowid, title, author) VALUES (?, ?, ?)')
   }
 }
@@ -209,7 +298,9 @@ function catalogInserts(db: Database.Database) {
 export function importCatalog(db: Database.Database, path: string): Promise<number> {
   return withSelectedMetadata(db, path, async (file) => {
     const { insert, index, identity, provenance } = catalogInserts(db)
-    let count = 0, processed = 0, offset = 0
+    let count = 0,
+      processed = 0,
+      offset = 0
     db.exec('BEGIN IMMEDIATE')
     try {
       for await (const bytes of metadataLines(metadataChunks(file))) {
@@ -219,7 +310,10 @@ export function importCatalog(db: Database.Database, path: string): Promise<numb
         const record = identity(parsed)
         const result = insert.run(record)
         provenance(record)
-        if (result.changes) { index.run(result.lastInsertRowid, record.title, record.author); count++ }
+        if (result.changes) {
+          index.run(result.lastInsertRowid, record.title, record.author)
+          count++
+        }
         processed++
       }
       if (!processed) throw new Error('Metadata file contains no records.')
@@ -250,7 +344,13 @@ export interface MetadataImportOptions {
 }
 
 /** Replay and verify only the committed decoded prefix, without parsing or rewriting its records. */
-async function* resumeChunks(file: SelectedMetadata, checkpoint: MetadataCheckpoint, hash: Hash, options: MetadataImportOptions, onVerified: () => void): AsyncGenerator<Buffer> {
+async function* resumeChunks(
+  file: SelectedMetadata,
+  checkpoint: MetadataCheckpoint,
+  hash: Hash,
+  options: MetadataImportOptions,
+  onVerified: () => void
+): AsyncGenerator<Buffer> {
   let remaining = checkpoint.committedBytes
   for await (const chunk of metadataChunks(file, options.signal)) {
     if (options.signal?.aborted) return
@@ -272,34 +372,67 @@ async function* resumeChunks(file: SelectedMetadata, checkpoint: MetadataCheckpo
 }
 
 /** Import one selected AA JSONL or .gz file; each committed batch includes its FTS and checkpoint changes. */
-export function importCatalogResumable(db: Database.Database, path: string, options: MetadataImportOptions = {}): Promise<MetadataImportResult> {
+export function importCatalogResumable(
+  db: Database.Database,
+  path: string,
+  options: MetadataImportOptions = {}
+): Promise<MetadataImportResult> {
   return withSelectedMetadata(db, path, async (file) => {
-    const load = db.prepare<[string], MetadataCheckpoint>('SELECT * FROM metadata_import_checkpoints WHERE path = ?')
+    const load = db.prepare<[string], MetadataCheckpoint>(
+      'SELECT * FROM metadata_import_checkpoints WHERE path = ?'
+    )
     const prior = load.get(file.path)
     if (prior && !options.restart && prior.snapshot !== file.snapshot) throw new MetadataImportChangedError()
-    let checkpoint: MetadataCheckpoint = prior && !options.restart ? prior : {
-      snapshot: file.snapshot, digest: '', committedBytes: 0, inserted: 0, updated: 0, unchanged: 0, complete: 0, revision: prior?.revision ?? 0
-    }
-    const save = db.prepare(`INSERT INTO metadata_import_checkpoints VALUES (@path, @snapshot, @digest, @committedBytes, @inserted, @updated, @unchanged, @complete, @revision)
+    let checkpoint: MetadataCheckpoint =
+      prior && !options.restart
+        ? prior
+        : {
+            snapshot: file.snapshot,
+            digest: '',
+            committedBytes: 0,
+            inserted: 0,
+            updated: 0,
+            unchanged: 0,
+            complete: 0,
+            revision: prior?.revision ?? 0
+          }
+    const save =
+      db.prepare(`INSERT INTO metadata_import_checkpoints VALUES (@path, @snapshot, @digest, @committedBytes, @inserted, @updated, @unchanged, @complete, @revision)
       ON CONFLICT(path) DO UPDATE SET snapshot=excluded.snapshot, digest=excluded.digest, committedBytes=excluded.committedBytes,
       inserted=excluded.inserted, updated=excluded.updated, unchanged=excluded.unchanged, complete=excluded.complete, revision=excluded.revision`)
     const { insert, index, identity, provenance } = catalogInserts(db)
-    const oldTerms = db.prepare<[string], { rowid: bigint; title: string; author: string; paths: string }>('SELECT rowid, title, author, paths FROM books WHERE id = ?').safeIntegers()
-    const update = db.prepare(`UPDATE books SET title=@title, author=@author, year=@year, language=@language, format=@format, isbn=@isbn, paths=@paths
+    const oldTerms = db
+      .prepare<[string], { rowid: bigint; title: string; author: string; paths: string }>(
+        'SELECT rowid, title, author, paths FROM books WHERE id = ?'
+      )
+      .safeIntegers()
+    const update =
+      db.prepare(`UPDATE books SET title=@title, author=@author, year=@year, language=@language, format=@format, isbn=@isbn, paths=@paths
       WHERE id=@id AND (title!=@title OR author!=@author OR year!=@year OR language!=@language OR format!=@format OR isbn!=@isbn OR paths!=@paths)`)
-    const unindex = db.prepare("INSERT INTO book_terms(book_terms, rowid, title, author) VALUES ('delete', ?, ?, ?)")
+    const unindex = db.prepare(
+      "INSERT INTO book_terms(book_terms, rowid, title, author) VALUES ('delete', ?, ?, ?)"
+    )
     const hash = createHash('sha256')
     let offset = checkpoint.committedBytes
     let batch: CatalogRecord[] = []
     const commit = db.transaction((complete: 0 | 1): MetadataCheckpoint => {
       // Prevent two connections from overwriting the same file's checkpoint with stale offsets/counters.
-      if ((load.get(file.path)?.revision ?? 0) !== checkpoint.revision) throw new Error('This metadata import checkpoint was changed by another import.')
-      const next = { ...checkpoint, digest: hash.copy().digest('hex'), committedBytes: offset, complete, revision: checkpoint.revision + 1 }
+      if ((load.get(file.path)?.revision ?? 0) !== checkpoint.revision)
+        throw new Error('This metadata import checkpoint was changed by another import.')
+      const next = {
+        ...checkpoint,
+        digest: hash.copy().digest('hex'),
+        committedBytes: offset,
+        complete,
+        revision: checkpoint.revision + 1
+      }
       for (const raw of batch) {
         const record = identity(raw)
         if (options.bindRelease && record.paths !== '[]') {
           const bind = options.bindRelease
-          record.paths = JSON.stringify(normalizePaths(JSON.parse(record.paths)).map((path) => ({ ...path, ...bind(path) })))
+          record.paths = JSON.stringify(
+            normalizePaths(JSON.parse(record.paths)).map((path) => ({ ...path, ...bind(path) }))
+          )
         }
         const result = insert.run(record)
         provenance(record)
@@ -309,7 +442,10 @@ export function importCatalogResumable(db: Database.Database, path: string, opti
         } else {
           const previous = oldTerms.get(record.id)
           if (!previous) throw new Error('Catalog book disappeared during import.')
-          if (!update.run({ ...record, paths: mergeCatalogPaths(previous.paths, record.paths) }).changes) { next.unchanged++; continue }
+          if (!update.run({ ...record, paths: mergeCatalogPaths(previous.paths, record.paths) }).changes) {
+            next.unchanged++
+            continue
+          }
           if (previous.title !== record.title || previous.author !== record.author) {
             unindex.run(previous.rowid, previous.title, previous.author)
             index.run(previous.rowid, record.title, record.author)
@@ -322,9 +458,17 @@ export function importCatalogResumable(db: Database.Database, path: string, opti
     })
     const progress = (): MetadataImportProgress => {
       const { committedBytes, inserted, updated, unchanged } = checkpoint
-      return { fileName: basename(file.path), totalBytes: file.gzip ? null : file.size, committedBytes, inserted, updated, unchanged }
+      return {
+        fileName: basename(file.path),
+        totalBytes: file.gzip ? null : file.size,
+        committedBytes,
+        inserted,
+        updated,
+        unchanged
+      }
     }
-    const report = (phase: MetadataImportUpdate['phase']): void => options.onProgress?.({ ...progress(), phase })
+    const report = (phase: MetadataImportUpdate['phase']): void =>
+      options.onProgress?.({ ...progress(), phase })
     const flush = async (complete: 0 | 1): Promise<void> => {
       await checkSnapshot(file)
       checkpoint = commit.immediate(complete)
@@ -334,10 +478,14 @@ export function importCatalogResumable(db: Database.Database, path: string, opti
     }
 
     report(offset ? 'replaying' : 'importing')
-    for await (const bytes of metadataLines(resumeChunks(file, checkpoint, hash, options, () => report('importing')), options.signal)) {
+    for await (const bytes of metadataLines(
+      resumeChunks(file, checkpoint, hash, options, () => report('importing')),
+      options.signal
+    )) {
       if (offset - checkpoint.committedBytes + bytes.length > BATCH_BYTES) await flush(0)
       if (options.signal?.aborted) break
-      if (!Number.isSafeInteger(offset + bytes.length)) throw new Error('Metadata input exceeds the supported size.')
+      if (!Number.isSafeInteger(offset + bytes.length))
+        throw new Error('Metadata input exceeds the supported size.')
       const record = parseRecord(bytes, offset)
       if (record) batch.push(record)
       hash.update(bytes)
@@ -352,7 +500,8 @@ export function importCatalogResumable(db: Database.Database, path: string, opti
     if (checkpoint.complete) {
       await checkSnapshot(file)
     } else {
-      if (!batch.length && !(checkpoint.inserted + checkpoint.updated + checkpoint.unchanged)) throw new Error('Metadata file contains no records.')
+      if (!batch.length && !(checkpoint.inserted + checkpoint.updated + checkpoint.unchanged))
+        throw new Error('Metadata file contains no records.')
       await flush(1)
     }
     return { ...progress(), status: 'complete' }
@@ -370,11 +519,17 @@ function catalogExpression(query: string): string {
 }
 
 export function catalogCollections(db: Database.Database): string[] {
-  return (db.prepare(`WITH RECURSIVE names(collection) AS (
+  return (
+    db
+      .prepare(
+        `WITH RECURSIVE names(collection) AS (
     SELECT min(collection) FROM book_collections
     UNION ALL SELECT (SELECT min(c.collection) FROM book_collections c WHERE c.collection > names.collection)
     FROM names WHERE collection IS NOT NULL
-  ) SELECT collection FROM names WHERE collection IS NOT NULL LIMIT 100`).all() as { collection: string }[]).map(({ collection }) => collection)
+  ) SELECT collection FROM names WHERE collection IS NOT NULL LIMIT 100`
+      )
+      .all() as { collection: string }[]
+  ).map(({ collection }) => collection)
 }
 
 function catalogSearchParams(query: string, lang: string, collection: string): Record<string, string> {
@@ -382,7 +537,12 @@ function catalogSearchParams(query: string, lang: string, collection: string): R
   return { expression: catalogExpression(query), lang, collection, ...(isbn ? { isbn } : {}) }
 }
 
-export function searchCatalogPage(db: Database.Database, input: unknown, requestedPage: unknown, options?: unknown): BookPage {
+export function searchCatalogPage(
+  db: Database.Database,
+  input: unknown,
+  requestedPage: unknown,
+  options?: unknown
+): BookPage {
   const { query, page, lang, collection, order } = parseBookQuery(input, requestedPage, options)
   const params = catalogSearchParams(query, lang, collection)
   if (!params.expression) return { books: [], total: 0, page: 0 }
@@ -393,8 +553,12 @@ export function catalogDownloadIds(db: Database.Database, input: unknown, option
   const { query, lang, collection, order } = parseBookQuery(input, 0, options)
   const params = catalogSearchParams(query, lang, collection)
   if (!params.expression) return []
-  const rows = db.prepare(`SELECT b.id ${catalogMatches(params.isbn ?? '')} ORDER BY ${order ?? catalogOrder} LIMIT @limit`)
+  const rows = db
+    .prepare(
+      `SELECT b.id ${catalogMatches(params.isbn ?? '')} ORDER BY ${order ?? catalogOrder} LIMIT @limit`
+    )
     .all({ ...params, limit: BOOK_SELECTION_LIMIT + 1 }) as { id: string }[]
-  if (rows.length > BOOK_SELECTION_LIMIT) throw new Error('Too many matching books. Refine the search or select a smaller batch.')
+  if (rows.length > BOOK_SELECTION_LIMIT)
+    throw new Error('Too many matching books. Refine the search or select a smaller batch.')
   return rows.map(({ id }) => id)
 }
