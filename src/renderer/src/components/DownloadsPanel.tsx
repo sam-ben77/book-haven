@@ -20,11 +20,18 @@ function readableSize(bytes: number): string {
 }
 
 function TransferProgress({ id, title }: { id: string; title: string }): React.JSX.Element | null {
-  const percent = useActivity((state) => state?.downloads.transfers.find((transfer) => transfer.id === id)?.percent)
+  const percent = useActivity(
+    (state) => state?.downloads.transfers.find((transfer) => transfer.id === id)?.percent
+  )
   if (percent === undefined) return null
   return (
     <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
-      <progress className="h-1.5 w-24 accent-primary" max={100} value={percent} aria-label={`Download progress for ${title}`} />
+      <progress
+        className="h-1.5 w-24 accent-primary"
+        max={100}
+        value={percent}
+        aria-label={`Download progress for ${title}`}
+      />
       <span className="tabular-nums">{percent}%</span>
     </div>
   )

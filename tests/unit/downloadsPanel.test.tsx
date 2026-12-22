@@ -12,7 +12,12 @@ it('shows the progress of a running download only', async () => {
       snapshot: async () => ({
         current: null,
         recent: [],
-        downloads: { active: 1, queued: 1, revision: 1, transfers: [{ id: 'run', title: 'Running', percent: 42 }] }
+        downloads: {
+          active: 1,
+          queued: 1,
+          revision: 1,
+          transfers: [{ id: 'run', title: 'Running', percent: 42 }]
+        }
       })
     },
     downloads: {

@@ -42,7 +42,9 @@ it('returns pages, reports search errors and restarts after a crash', async () =
 })
 
 it('does not search before the catalog is ready and ends pending searches on close', async () => {
-  await expect(create(() => Promise.reject(new Error('not ready'))).search('catalog', 'x', 0, {})).rejects.toThrow('not ready')
+  await expect(
+    create(() => Promise.reject(new Error('not ready'))).search('catalog', 'x', 0, {})
+  ).rejects.toThrow('not ready')
   const search = create()
   await search.search('catalog', 'x', 0, {})
   const pending = expect(search.search('catalog', 'hang', 0, {})).rejects.toThrow('shutting down')

@@ -17,6 +17,10 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['tests/unit/**/*.test.ts', 'tests/unit/**/*.test.tsx'],
     globals: false,
-    coverage: { include: ['src/**/*.{ts,tsx}'], reporter: ['text-summary', 'html'], reportsDirectory: 'test-results/coverage' }
+    coverage: {
+      include: ['src/**/*.{ts,tsx}'],
+      reporter: ['text-summary', 'html'],
+      reportsDirectory: 'test-results/coverage'
+    }
   }
 })
