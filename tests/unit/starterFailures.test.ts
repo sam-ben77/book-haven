@@ -59,7 +59,10 @@ describe('starter download responses', () => {
   it.each([
     ['https://gutenberg.org/cache/epub/feeds/pg_catalog.csv.gz', gutenberg, catalogBytes],
     [`${pinned.url}?download=true`, pinned, payload],
-    ['https://cdn-lfs.hf.co/signed?key=stub', pinned, payload]
+    ['https://cdn-lfs.hf.co/signed?key=stub', pinned, payload],
+    ['https://cdn-lfs-us-1.hf.co/signed?key=stub', pinned, payload],
+    ['https://cdn-lfs-eu-1.hf.co/signed?key=stub', pinned, payload],
+    ['https://us.gcp.cdn.hf.co/signed?key=stub', pinned, payload]
   ])('follows the approved redirect to %s', async (location, input, bytes) => {
     fetchMock.mockResolvedValueOnce(redirect(location)).mockResolvedValueOnce(wrap(bytes))
     expect(await readFile(await download(input))).toEqual(bytes)
@@ -72,6 +75,9 @@ describe('starter download responses', () => {
     ['https://example.invalid/cache/epub/feeds/pg_catalog.csv.gz', gutenberg],
     ['https://huggingface.co/other.parquet', pinned],
     ['https://cdn-lfs.hf.co:444/file', pinned],
+    ['https://cdn-lfs-us-1.hf.co.example.net/file', pinned],
+    ['https://cdn-lfs-us-1-other.hf.co/file', pinned],
+    ['https://us.gcp.cdn.hf.co.example.net/file', pinned],
     ['https://cdn-lfs.hf.co/file#part', pinned]
   ])('rejects the redirect to %s', async (location, input) => {
     fetchMock.mockResolvedValueOnce(redirect(location))

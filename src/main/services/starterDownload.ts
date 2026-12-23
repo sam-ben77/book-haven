@@ -29,8 +29,8 @@ function approvedRedirect(input: StarterInput, next: URL): boolean {
       && next.pathname === new URL(input.url).pathname && !next.search
   }
   if (next.hostname === 'huggingface.co') return next.pathname === new URL(input.url).pathname
-  // Hugging Face LFS and Xet signed data URLs. Do not follow arbitrary hosts even with a digest pin.
-  return /^(?:cdn-lfs(?:-[a-z0-9]+)?\.(?:huggingface\.co|hf\.co)|cas-bridge\.xethub\.hf\.co|us\.aws\.cdn\.hf\.co)$/.test(next.hostname)
+  // Hugging Face LFS and Xet signed data URLs, listed at huggingface.co/docs/hub/en/models-downloading. Do not follow arbitrary hosts even with a digest pin.
+  return /^(?:cdn-lfs(?:-[a-z0-9]+|-(?:us|eu)-1)?\.(?:huggingface\.co|hf\.co)|cas-bridge\.xethub\.hf\.co|us\.(?:aws|gcp)\.cdn\.hf\.co)$/.test(next.hostname)
 }
 
 function discard(response: Response): void { void response.body?.cancel().catch(() => undefined) }

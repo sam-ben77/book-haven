@@ -55,10 +55,18 @@ describe('torrent list status', () => {
     expect(button('Replace torrent list').disabled).toBe(false)
   })
 
-  it('shows no count when it cannot be read', async () => {
-    await show((api) => api.inventory.count.mockRejectedValue(new Error('locked')))
-    expect(badge()).not.toContain('imported')
+  it('reports a count that cannot be read and reads it again on request', async () => {
+    const { api } = await show((stub) => stub.inventory.count.mockRejectedValueOnce(new Error('locked')))
+    expect(badge()).toBe('Could not read the torrent list')
     expect(button('Index local folder').disabled).toBe(true)
+    const retry = deferred<number>()
+    api.inventory.count.mockReturnValueOnce(retry.promise)
+    await click(button('Try again'))
+    expect(badge()).toBe('Checking torrent list…')
+    expect(queryAll('button', 'Try again')).toHaveLength(0)
+    await retry.resolve(3)
+    expect(badge()).toBe('3 releases imported')
+    expect(button('Index local folder').disabled).toBe(false)
   })
 
   it.each(['resolve', 'reject'] as const)('ignores a count that %ss after work started', async (outcome) => {
@@ -226,6 +234,32 @@ describe('torrent search', () => {
     await search('set')
     await click(button('Replace torrent list'))
     expect(document.querySelectorAll('li')).toHaveLength(0)
+  })
+
+  it.each(['resolve', 'reject'] as const)(
+    'keeps the newest results when an older search %ss late',
+    async (outcome) => {
+      const { api, onNotice } = await show()
+      const old = deferred<Release[]>()
+      api.inventory.search.mockReturnValueOnce(old.promise).mockResolvedValueOnce([release])
+      await search('old')
+      await search('new')
+      await (outcome === 'resolve' ? old.resolve([{ ...release, name: 'Outdated' }]) : old.reject())
+      expect([...document.querySelectorAll('li strong')].map(textOf)).toEqual(['Set one'])
+      expect(onNotice.mock.calls).toEqual([['Showing up to 50 matching torrents.']])
+    }
+  )
+
+  it('ignores a search of the previous torrent list', async () => {
+    const { api, onNotice } = await show()
+    const old = deferred<Release[]>()
+    api.inventory.search.mockReturnValueOnce(old.promise)
+    api.inventory.chooseAndImport.mockResolvedValue({ count: 2 })
+    await search('set')
+    await click(button('Replace torrent list'))
+    await old.resolve([release])
+    expect(document.querySelectorAll('li')).toHaveLength(0)
+    expect(onNotice).toHaveBeenLastCalledWith('Added 2 entries to the download list.')
   })
 
   it('explains empty results, failed searches and failed torrent files', async () => {

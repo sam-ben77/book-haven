@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ToolRow } from '@/components/PageElements'
 import { MetadataShardPanel } from '@/components/MetadataShardPanel'
 import { Button } from '@/components/ui/button'
@@ -21,6 +21,7 @@ export function ManualDatabaseTools({
   sourceImport: React.ReactNode
 }): React.JSX.Element {
   const [count, setCount] = useState<number | null>(null)
+  const [countFailed, setCountFailed] = useState(false)
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState<'inventory' | 'file' | 'folder' | 'catalog' | 'release' | null>(null)
   const [shardBusy, setShardBusy] = useState(false)
@@ -28,6 +29,7 @@ export function ManualDatabaseTools({
   const [importChanged, setImportChanged] = useState(false)
   const [query, setQuery] = useState('')
   const [rows, setRows] = useState<Release[]>([])
+  const latestSearch = useRef(0)
   const disabled = blocked || busy !== null || shardBusy
 
   useEffect(() => {
@@ -36,10 +38,14 @@ export function ManualDatabaseTools({
     void window.inventory
       .count()
       .then((total) => {
-        if (live) setCount(total)
+        if (!live) return
+        setCount(total)
+        setCountFailed(false)
       })
       .catch(() => {
-        if (live) setCount(null)
+        if (!live) return
+        setCount(null)
+        setCountFailed(true)
       })
     return () => {
       live = false
@@ -54,6 +60,7 @@ export function ManualDatabaseTools({
       if (kind === 'inventory') {
         const result = await window.inventory.chooseAndImport()
         if (result) {
+          latestSearch.current++
           setRows([])
           onNotice(`Added ${result.count.toLocaleString()} entries to the download list.`)
         }
@@ -109,11 +116,14 @@ export function ManualDatabaseTools({
 
   async function search(event: React.FormEvent): Promise<void> {
     event.preventDefault()
+    const request = ++latestSearch.current
     try {
       const results = await window.inventory.search(query)
+      if (request !== latestSearch.current) return
       setRows(results)
       onNotice(results.length ? 'Showing up to 50 matching torrents.' : 'No torrents match this search.')
     } catch {
+      if (request !== latestSearch.current) return
       onNotice('Could not search your list of torrents. Try again.')
     }
   }
@@ -145,10 +155,26 @@ export function ManualDatabaseTools({
             Generate inventory from manifests
           </Button>
           <span className="badge">
-            {count === null
-              ? 'Checking torrent list…'
-              : `${count.toLocaleString()} ${count === 1 ? 'release' : 'releases'} imported`}
+            {countFailed
+              ? 'Could not read the torrent list'
+              : count === null
+                ? 'Checking torrent list…'
+                : `${count.toLocaleString()} ${count === 1 ? 'release' : 'releases'} imported`}
           </span>
+          {countFailed && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={disabled}
+              onClick={() => {
+                setCountFailed(false)
+                setRevision((value) => value + 1)
+              }}
+            >
+              Try again
+            </Button>
+          )}
         </div>
       </ToolRow>
       <ToolRow

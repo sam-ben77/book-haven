@@ -1,14 +1,16 @@
 // @vitest-environment node
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { lstat, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 import { createServer as createTracker } from 'node:http'
 import { createServer as createPeer, type AddressInfo, type Server, type Socket } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { delimiter, join, resolve } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
-import { checkAria2, setBundledAria2Directory } from '../../src/main/services/aria2'
+import { aria2Executable, checkAria2, setBundledAria2Directory } from '../../src/main/services/aria2'
 import { retrieveBook, runAriaTorrent } from '../../src/main/services/bookTransfer'
 import { DatabaseSetup } from '../../src/main/services/databaseSetup'
 import { openInventory, importInventory } from '../../src/main/services/inventory'
@@ -24,7 +26,19 @@ const sha1 = (bytes: Buffer) => createHash('sha1').update(bytes).digest()
 const md5 = createHash('md5').update(book).digest('hex')
 const str = (text: string) => `${Buffer.byteLength(text)}:${text}`
 const protocol = Buffer.from('\x13BitTorrent protocol')
-const bundled = process.env['BOOK_HAVEN_BUNDLED_ARIA2_TEST_DIR']
+const bundled = process.env['BOOK_HAVEN_BUNDLED_ARIA2_TEST_DIR'] ?? bundledBuildOnPath()
+
+/** The bundled build has no Metalink support, so it must run as the built-in engine even when found on PATH. */
+function bundledBuildOnPath(): string | undefined {
+  const executable = aria2Executable()
+  const directory = (process.env['PATH'] ?? '')
+    .split(delimiter)
+    .find((entry) => entry && existsSync(join(entry, process.platform === 'win32' ? 'aria2c.exe' : executable)))
+  if (!directory) return undefined
+  const version = execFileSync(executable, ['--version'], { encoding: 'utf8' })
+  return /Enabled Features:.*\bMetalink\b/.test(version) ? undefined : directory
+}
+
 beforeAll(async () => {
   if (!bundled) return
   setBundledAria2Directory(resolve(bundled))
