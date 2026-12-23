@@ -15,18 +15,36 @@ function subscribe(listener: () => void): () => void {
   if (!disconnect) {
     let live = true
     let received = false
-    const unsubscribe = window.activity.onChange((next) => { received = true; publish(next) })
-    void window.activity.snapshot().then((next) => {
-      if (live && !received) publish(next)
-    }).catch(() => {
-      if (live && !received) publish({ current: null, recent: [], unavailable: true,
-        downloads: { active: 0, queued: 0, revision: 0, transfers: [] } })
+    const unsubscribe = window.activity.onChange((next) => {
+      received = true
+      publish(next)
     })
-    disconnect = () => { live = false; unsubscribe() }
+    void window.activity
+      .snapshot()
+      .then((next) => {
+        if (live && !received) publish(next)
+      })
+      .catch(() => {
+        if (live && !received)
+          publish({
+            current: null,
+            recent: [],
+            unavailable: true,
+            downloads: { active: 0, queued: 0, revision: 0, transfers: [] }
+          })
+      })
+    disconnect = () => {
+      live = false
+      unsubscribe()
+    }
   }
   return () => {
     listeners.delete(listener)
-    if (!listeners.size) { disconnect?.(); disconnect = undefined; snapshot = null }
+    if (!listeners.size) {
+      disconnect?.()
+      disconnect = undefined
+      snapshot = null
+    }
   }
 }
 

@@ -13,7 +13,11 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin()],
     build: {
       rollupOptions: {
-        input: { index: resolve('src/main/index.ts'), 'work-thread': resolve('src/main/workThread.ts') },
+        input: {
+          index: resolve('src/main/index.ts'),
+          'work-thread': resolve('src/main/workThread.ts'),
+          'search-thread': resolve('src/main/searchThread.ts')
+        },
         output: { entryFileNames: '[name].js' }
       }
     },

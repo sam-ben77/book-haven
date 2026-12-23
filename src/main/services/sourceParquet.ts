@@ -14,17 +14,28 @@ const SQL = {
 } as const
 
 /** Only statically projected columns leave DuckDB, in bounded streaming vectors. */
-export async function* readSourceParquet(file: SourceInputFile, projection: keyof typeof SQL, signal: AbortSignal): AsyncGenerator<unknown[]> {
+export async function* readSourceParquet(
+  file: SourceInputFile,
+  projection: keyof typeof SQL,
+  signal: AbortSignal
+): AsyncGenerator<unknown[]> {
   signal.throwIfAborted()
   // Local path only; DuckDB treats these characters as a glob even in a bound parameter.
-  if (!file.path.toLowerCase().endsWith('.parquet') || /[*?\[\]]/.test(file.path) || /^(?:\\\\|\/\/)/.test(file.path)) {
+  if (
+    !file.path.toLowerCase().endsWith('.parquet') ||
+    /[*?\[\]]/.test(file.path) ||
+    /^(?:\\\\|\/\/)/.test(file.path)
+  ) {
     throw new Error('Select a local .parquet file with no wildcard characters in its path.')
   }
   const { DuckDBInstance } = await import('@duckdb/node-api')
   await file.check()
   const instance = await DuckDBInstance.create(':memory:', {
-    threads: '2', memory_limit: '512MB', max_temp_directory_size: '0B',
-    autoinstall_known_extensions: 'false', autoload_known_extensions: 'false'
+    threads: '2',
+    memory_limit: '512MB',
+    max_temp_directory_size: '0B',
+    autoinstall_known_extensions: 'false',
+    autoload_known_extensions: 'false'
   })
   try {
     signal.throwIfAborted()
@@ -41,7 +52,10 @@ export async function* readSourceParquet(file: SourceInputFile, projection: keyo
       if (projection === 'starter') {
         const schema = await connection.run('DESCRIBE SELECT * FROM read_parquet(?)', [file.path])
         const columns = await schema.getColumns()
-        sql = sql.replace('PILIMI_COLUMN', columns[0].includes('pilimi_torrent') ? 'left(cast(pilimi_torrent AS VARCHAR), 1025)' : 'NULL')
+        sql = sql.replace(
+          'PILIMI_COLUMN',
+          columns[0].includes('pilimi_torrent') ? 'left(cast(pilimi_torrent AS VARCHAR), 1025)' : 'NULL'
+        )
       }
       const result = await connection.stream(sql, [file.path])
       if (!result.isStreaming) throw new Error('The Parquet reader did not provide a streaming result.')
@@ -60,5 +74,7 @@ export async function* readSourceParquet(file: SourceInputFile, projection: keyo
       signal.removeEventListener('abort', interrupt)
       connection.closeSync()
     }
-  } finally { instance.closeSync() }
+  } finally {
+    instance.closeSync()
+  }
 }

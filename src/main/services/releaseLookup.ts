@@ -2,14 +2,29 @@ import type Database from 'better-sqlite3'
 import { RELEASE_ORIGINAL_URL_SQL } from './inventory'
 import { SETUP_MANIFEST_ORIGIN, setupManifestOriginalUrl } from './setupFetch'
 
-export interface ReleaseHint { torrent_path: string; collection?: string; btih?: string }
-interface ReleaseRow { btih: string; name: string; group: string; url: string | null; obsolete: number; isMetadata: number }
+export interface ReleaseHint {
+  torrent_path: string
+  collection?: string
+  btih?: string
+}
+interface ReleaseRow {
+  btih: string
+  name: string
+  group: string
+  url: string | null
+  obsolete: number
+  isMetadata: number
+}
 const hashPattern = /^[a-f0-9]{40}$/
 const sourceStarts = new Set(['managed_by_aa', 'other_aa', 'external'])
 
 export function validReleasePath(path: string): boolean {
-  return path.length <= 1024 && path.endsWith('.torrent') && !/[\\:?#%\x00-\x1f\x7f]/u.test(path) &&
+  return (
+    path.length <= 1024 &&
+    path.endsWith('.torrent') &&
+    !/[\\:?#%\x00-\x1f\x7f]/u.test(path) &&
     path.split('/').every((part) => part && part !== '.' && part !== '..')
+  )
 }
 
 export type BindRelease = (hint: ReleaseHint) => ReleaseHint
@@ -40,12 +55,19 @@ export function createReleaseLookup(db: Database.Database): (hint: ReleaseHint) 
   const exactUrl = db.prepare(`${sql}r.btih=? AND ${RELEASE_ORIGINAL_URL_SQL}=? LIMIT 2`)
   const unique = (rows: ReleaseRow[], hint: ReleaseHint): ReleaseRow | undefined => {
     const row = rows[0]
-    return rows.length === 1 && !row.obsolete && !row.isMetadata && hashPattern.test(row.btih) &&
-      (!hint.collection || row.group === hint.collection) && (!hint.btih || row.btih === hint.btih) ? row : undefined
+    return rows.length === 1 &&
+      !row.obsolete &&
+      !row.isMetadata &&
+      hashPattern.test(row.btih) &&
+      (!hint.collection || row.group === hint.collection) &&
+      (!hint.btih || row.btih === hint.btih)
+      ? row
+      : undefined
   }
   return (hint) => {
     const { torrent_path: path, collection, btih } = hint
-    if (!validReleasePath(path) || collection === '' || (btih !== undefined && !hashPattern.test(btih))) return undefined
+    if (!validReleasePath(path) || collection === '' || (btih !== undefined && !hashPattern.test(btih)))
+      return undefined
     const parts = path.split('/')
     const name = parts.at(-1)!
     if (parts.length === 3 && sourceStarts.has(parts[0])) {
@@ -54,7 +76,9 @@ export function createReleaseLookup(db: Database.Database): (hint: ReleaseHint) 
       if (btih) {
         const row = unique(byHash.all(btih) as ReleaseRow[], hint)
         if (!row) return undefined
-        return exactUrl.get(btih, url) || (!row.url && row.name === name && row.group === parts[1]) ? row : undefined
+        return exactUrl.get(btih, url) || (!row.url && row.name === name && row.group === parts[1])
+          ? row
+          : undefined
       }
       const rows = byUrl.all(url) as ReleaseRow[]
       if (rows.length) return unique(rows, hint)

@@ -5,6 +5,14 @@ import type { SettingsApi } from '../../shared/settings'
 import type { DatabaseSetupApi } from '../../shared/databaseSetup'
 
 declare global {
-  interface Window { inventory: InventoryApi; catalog: CatalogApi; library: LibraryApi; downloads: DownloadsApi; settings: SettingsApi; databaseSetup: DatabaseSetupApi; activity: ActivityApi }
+  interface Window {
+    inventory: InventoryApi
+    catalog: CatalogApi
+    library: LibraryApi
+    downloads: DownloadsApi
+    settings: SettingsApi
+    databaseSetup: DatabaseSetupApi
+    activity: ActivityApi
+  }
 }
 export {}

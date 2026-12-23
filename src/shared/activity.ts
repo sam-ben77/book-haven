@@ -24,7 +24,12 @@ export interface ActivityJob {
 export interface ActivitySnapshot {
   current: ActivityJob | null
   recent: ActivityJob[]
-  downloads: { active: number; queued: number; revision: number; transfers: { id: string; title: string; percent?: number }[] }
+  downloads: {
+    active: number
+    queued: number
+    revision: number
+    transfers: { id: string; title: string; percent?: number }[]
+  }
   unavailable?: boolean
 }
 

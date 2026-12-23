@@ -8,6 +8,8 @@ export interface DownloadItem {
   fileName: string
   size: number
   fromArchive?: boolean
+  /** Fetched over HTTPS from Project Gutenberg instead of BitTorrent. */
+  direct?: boolean
   status: DownloadStatus
   error: string | null
 }
@@ -15,7 +17,7 @@ export interface DownloadItem {
 export interface BulkDownloadResult {
   queued: number
   existing: number
-  skipped: { bookId: string; reason: string }[]
+  skipped: { bookId: string; title: string; reason: string }[]
 }
 
 export interface DownloadsApi {

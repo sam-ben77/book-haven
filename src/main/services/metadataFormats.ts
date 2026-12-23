@@ -10,7 +10,10 @@ export interface MetadataFileClassification {
 
 /** Identify every map part, including unsupported fragments, before selecting a single map. */
 export function isZlib3MapPart(name: string): boolean {
-  return /^allthethings\.annas_archive_meta__aacid__zlib3_files\.[0-9]{5}\.dat\.gz$/.test(name) && !/[^a-zA-Z0-9_.-]/.test(name)
+  return (
+    /^allthethings\.annas_archive_meta__aacid__zlib3_files\.[0-9]{5}\.dat\.gz$/.test(name) &&
+    !/[^a-zA-Z0-9_.-]/.test(name)
+  )
 }
 
 /** A basename allowlist for the existing parsers, not proof of the payload schema. */
@@ -23,7 +26,12 @@ export function classifyMetadataFile(name: string): MetadataFileClassification |
   const libgen = /^allthethings\.libgenrs_(fiction|updated)\.[0-9]{5}\.dat\.gz$/.exec(name)
   if (libgen) {
     const fiction = libgen[1] === 'fiction'
-    return { kind: fiction ? 'libgen-fiction' : 'libgen-nonfiction', collection: fiction ? 'LibGen.rs fiction' : 'LibGen.rs nonfiction', mode: 'source-table', role: 'records' }
+    return {
+      kind: fiction ? 'libgen-fiction' : 'libgen-nonfiction',
+      collection: fiction ? 'LibGen.rs fiction' : 'LibGen.rs nonfiction',
+      mode: 'source-table',
+      role: 'records'
+    }
   }
   // The existing map importer replaces the complete link table. It does not merge
   // fragments; only the documented single-export basename is supported.

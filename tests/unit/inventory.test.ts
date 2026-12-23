@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { importInventory, openInventory, parseInventory, searchInventory } from '../../src/main/services/inventory'
+import {
+  importInventory,
+  openInventory,
+  parseInventory,
+  searchInventory
+} from '../../src/main/services/inventory'
 
 describe('inventory import', () => {
   it('imports and searches, and preserves previous data after invalid input', () => {
@@ -11,7 +16,13 @@ describe('inventory import', () => {
     const db = openInventory(':memory:')
     try {
       const path = join(dir, 'inventory.json')
-      const row = { btih: 'a'.repeat(40), display_name: 'sample.torrent', group_name: 'books', is_metadata: false, data_size: 42 }
+      const row = {
+        btih: 'a'.repeat(40),
+        display_name: 'sample.torrent',
+        group_name: 'books',
+        is_metadata: false,
+        data_size: 42
+      }
       writeFileSync(path, JSON.stringify([row]))
       expect(importInventory(db, path)).toBe(1)
       expect(searchInventory(db, 'sample')[0]?.btih).toBe(row.btih)
@@ -42,13 +53,25 @@ describe('inventory import', () => {
       writeFileSync(path, JSON.stringify(rows))
       expect(importInventory(db, path)).toBe(3)
       expect(db.prepare('SELECT btih, obsolete FROM release_sources ORDER BY btih').all()).toEqual([
-        { btih: 'a'.repeat(40), obsolete: 1 }, { btih: 'b'.repeat(40), obsolete: 1 }, { btih: 'c'.repeat(40), obsolete: 0 }
+        { btih: 'a'.repeat(40), obsolete: 1 },
+        { btih: 'b'.repeat(40), obsolete: 1 },
+        { btih: 'c'.repeat(40), obsolete: 0 }
       ])
-      writeFileSync(path, JSON.stringify([{ ...record, btih: 'a'.repeat(40), display_name: 'local.torrent' }, { ...record, btih: 'd'.repeat(40) }]))
+      writeFileSync(
+        path,
+        JSON.stringify([
+          { ...record, btih: 'a'.repeat(40), display_name: 'local.torrent' },
+          { ...record, btih: 'd'.repeat(40) }
+        ])
+      )
       expect(importInventory(db, path, { merge: true })).toBe(1)
       expect(searchInventory(db, 'local')).toEqual([])
-      expect(db.prepare('SELECT obsolete FROM release_sources WHERE btih = ?').get('a'.repeat(40))).toEqual({ obsolete: 1 })
-      expect(db.prepare('SELECT obsolete FROM release_sources WHERE btih = ?').get('d'.repeat(40))).toEqual({ obsolete: 0 })
+      expect(db.prepare('SELECT obsolete FROM release_sources WHERE btih = ?').get('a'.repeat(40))).toEqual({
+        obsolete: 1
+      })
+      expect(db.prepare('SELECT obsolete FROM release_sources WHERE btih = ?').get('d'.repeat(40))).toEqual({
+        obsolete: 0
+      })
     } finally {
       db.close()
       rmSync(dir, { recursive: true, force: true })
@@ -61,7 +84,11 @@ describe('inventory import', () => {
     try {
       const path = join(dir, 'inventory.json')
       const release = (hash: string, display_name: string) => ({
-        btih: hash.repeat(40), display_name, group_name: 'group', is_metadata: false, data_size: 3
+        btih: hash.repeat(40),
+        display_name,
+        group_name: 'group',
+        is_metadata: false,
+        data_size: 3
       })
       const remoteMissingUrl = release('a', 'remote-without-url.torrent')
       const claimed = release('b', 'local-to-be-claimed.torrent')
@@ -76,7 +103,9 @@ describe('inventory import', () => {
       expect(importInventory(db, path, { retainLocalOnly: true })).toBe(2)
       expect(searchInventory(db, '')).toHaveLength(3)
       expect(db.prepare('SELECT btih, obsolete FROM release_sources ORDER BY btih').all()).toEqual([
-        { btih: claimed.btih, obsolete: 1 }, { btih: localOnly.btih, obsolete: 0 }, { btih: replacement.btih, obsolete: 0 }
+        { btih: claimed.btih, obsolete: 1 },
+        { btih: localOnly.btih, obsolete: 0 },
+        { btih: replacement.btih, obsolete: 0 }
       ])
       expect(searchInventory(db, 'remote-claimed')[0]?.btih).toBe(claimed.btih)
       writeFileSync(path, JSON.stringify([replacement]))
@@ -94,8 +123,21 @@ describe('inventory import', () => {
   it('limits oversized and deeply nested inventory structures before parsing', () => {
     expect(() => parseInventory(Buffer.from('['.repeat(33) + ']'.repeat(33)))).toThrow(/nested too deeply/)
     expect(() => parseInventory(Buffer.from('[' + '0,'.repeat(200_000) + '0]'))).toThrow(/200,000/)
-    expect(() => parseInventory(Buffer.from(JSON.stringify([{
-      btih: 'a'.repeat(40), display_name: 'sample.torrent', group_name: 'books', is_metadata: false, data_size: 42, obsolete: 'true'
-    }])))).toThrow(/invalid release/)
+    expect(() =>
+      parseInventory(
+        Buffer.from(
+          JSON.stringify([
+            {
+              btih: 'a'.repeat(40),
+              display_name: 'sample.torrent',
+              group_name: 'books',
+              is_metadata: false,
+              data_size: 42,
+              obsolete: 'true'
+            }
+          ])
+        )
+      )
+    ).toThrow(/invalid release/)
   })
 })

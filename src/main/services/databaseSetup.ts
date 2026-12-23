@@ -2,7 +2,19 @@ import type Database from 'better-sqlite3'
 import { lstat, mkdir, statfs } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { setImmediate } from 'node:timers/promises'
-import type { LocalInventoryResult, ManifestSyncResult, SetupBuildResult, SetupOverview, SetupProfile, SetupProgress, SetupShard, SetupShardId, SourceFormat, StarterResult } from '../../shared/databaseSetup'
+import type {
+  InventorySetupResult,
+  LocalInventoryResult,
+  ManifestSyncResult,
+  SetupBuildResult,
+  SetupOverview,
+  SetupProfile,
+  SetupProgress,
+  SetupShard,
+  SetupShardId,
+  SourceFormat,
+  StarterResult
+} from '../../shared/databaseSetup'
 import { runAriaTorrent, type TransferRates } from './bookTransfer'
 import { importCatalogResumable } from './catalog'
 import { importInventory } from './inventory'
@@ -11,10 +23,20 @@ import { getManifestLocation, indexManifest } from './manifestIndex'
 import { planMetadata } from './metadataPlan'
 import { classifyMetadataFile, isZlib3MapPart } from './metadataFormats'
 import { getZlib3FileMapping, importZlib3FileMap } from './zlib3Mapping'
-import { downloadMetadataShard, metadataShard, metadataShardFileName, metadataShardsForRelease } from './metadataTransfer'
-import { fetchSetupInventory, fetchSetupManifest } from './setupFetch'
+import {
+  downloadMetadataShard,
+  metadataShard,
+  metadataShardFileName,
+  metadataShardsForRelease
+} from './metadataTransfer'
+import { fetchSetupInventory, fetchSetupManifest, setupRateLimitedUntil } from './setupFetch'
 import { generateLocalInventory } from './localInventory'
-import { catalogManifestScanPending, planBookManifests, planCatalogManifests } from './bookManifestPlan'
+import {
+  catalogManifestScanPending,
+  checkpointManifestScan,
+  planBookManifests,
+  planCatalogManifests
+} from './bookManifestPlan'
 import { downloadStarterInput, importStarterInput, STARTER_INPUTS, ZLIB3_INPUTS } from './starter'
 import { importSourceFile } from './sourceRecords'
 import { createReleaseBinder } from './releaseLookup'
@@ -25,6 +47,7 @@ interface Dependencies {
   catalog: Database.Database
   directory: string
   rates: () => TransferRates
+  bundledInventoryPath?: string
   fetchInventory?: typeof fetchSetupInventory
   fetchManifest?: typeof fetchSetupManifest
   download?: typeof downloadMetadataShard
@@ -40,7 +63,10 @@ export class DatabaseSetup {
   private state: SetupProgress | null = null
   private runningJob: Promise<unknown> | undefined
 
-  constructor(private readonly deps: Dependencies, private readonly notify: (update: SetupProgress | null) => void) {
+  constructor(
+    private readonly deps: Dependencies,
+    private readonly notify: (update: SetupProgress | null) => void
+  ) {
     this.cache = join(deps.directory, 'setup-cache')
     this.payloads = join(deps.directory, 'metadata', 'setup')
     deps.catalog.exec(`CREATE TABLE IF NOT EXISTS setup_shards (
@@ -49,15 +75,23 @@ export class DatabaseSetup {
     ); CREATE TABLE IF NOT EXISTS setup_starter (id TEXT PRIMARY KEY)`)
   }
 
-  get running(): boolean { return !!this.controller }
+  get running(): boolean {
+    return !!this.controller
+  }
 
   overview(): SetupOverview {
     const sources = planMetadata(this.deps.inventory)
     const eligible = sources.filter(({ mode }) => mode !== 'review')
-    const imported = this.deps.catalog.prepare('SELECT btih, file_index FROM setup_shards WHERE complete = 1').all() as { btih: string; file_index: number }[]
+    const imported = this.deps.catalog
+      .prepare('SELECT btih, file_index FROM setup_shards WHERE complete = 1')
+      .all() as { btih: string; file_index: number }[]
     const done = new Set(imported.map((s) => key(s.btih, s.file_index)))
     const candidates: SetupShard[] = []
-    const mapConflict = sources.some(({ name }) => isZlib3MapPart(name.replace(/\.torrent$/, '')) && !classifyMetadataFile(name.replace(/\.torrent$/, '')))
+    const mapConflict = sources.some(
+      ({ name }) =>
+        isZlib3MapPart(name.replace(/\.torrent$/, '')) &&
+        !classifyMetadataFile(name.replace(/\.torrent$/, ''))
+    )
     for (const entry of eligible) {
       const files = metadataShardsForRelease(this.deps.inventory, entry.btih)
       const splitMap = mapConflict || files.filter(({ name }) => isZlib3MapPart(name)).length > 1
@@ -80,12 +114,23 @@ export class DatabaseSetup {
     const usable = new Set(shards.map(({ btih }) => btih))
     const inspected = sources.map((source) => {
       const details = this.manifestSummary(source.btih)
-      return { ...source, ...details,
-        reason: details.inspected && source.mode !== 'review' && !usable.has(source.btih)
-          ? 'Manifest inspected: no uniquely supported metadata file was found. Review the file list.' : source.reason }
+      return {
+        ...source,
+        ...details,
+        reason:
+          details.inspected && source.mode !== 'review' && !usable.has(source.btih)
+            ? 'Manifest inspected: no uniquely supported metadata file was found. Review the file list.'
+            : source.reason
+      }
     })
-    return { sources: inspected, shards, running: this.running, progress: this.state,
-      starter: this.starterStatus('starter'), zlibrary3: { ...this.starterStatus('zlibrary3'), mapReady: this.zlib3Ready() } }
+    return {
+      sources: inspected,
+      shards,
+      running: this.running,
+      progress: this.state,
+      starter: this.starterStatus('starter'),
+      zlibrary3: { ...this.starterStatus('zlibrary3'), mapReady: this.zlib3Ready() }
+    }
   }
 
   async pause(): Promise<void> {
@@ -93,8 +138,8 @@ export class DatabaseSetup {
     await this.runningJob?.catch(() => undefined)
   }
 
-  fetchInventory(): Promise<{ count: number } | null> {
-    return this.run(async (signal) => ({ count: await this.loadInventory(signal) }))
+  fetchInventory(): Promise<InventorySetupResult | null> {
+    return this.run((signal) => this.loadInventory(signal))
   }
 
   fetchManifest(btih: string): Promise<{ count: number } | null> {
@@ -109,18 +154,23 @@ export class DatabaseSetup {
       if (!inventory.prepare('SELECT 1 FROM releases LIMIT 1').get()) await this.loadInventory(signal)
       const hashes = this.metadataReleaseIds(planMetadata(inventory))
       if (!hashes.length) return { ...this.overview(), running: false, prepareFailures: 0 }
-      const failed: unknown[] = []
+      const failures: unknown[] = []
       for (const [i, btih] of hashes.entries()) {
         signal.throwIfAborted()
-        try { await this.loadManifest(btih, signal, i, hashes.length) }
-        catch (error) { signal.throwIfAborted(); failed.push(error) }
+        try {
+          await this.loadManifest(btih, signal, i, hashes.length)
+        } catch (error) {
+          signal.throwIfAborted()
+          failures.push(error)
+          if (setupRateLimitedUntil(error) !== undefined) break
+        }
       }
       const result = this.overview()
       if (!result.shards.length) {
-        if (failed.length) throw failed[0]
+        if (failures.length) throw failures[0]
         throw new Error('The verified metadata manifest contains no supported book shards.')
       }
-      return { ...result, running: false, prepareFailures: failed.length }
+      return { ...result, running: false, prepareFailures: failures.length }
     })
   }
 
@@ -130,10 +180,22 @@ export class DatabaseSetup {
 
   private manifestSummary(btih: string): { inspected: boolean; fileCount?: number; exampleFiles?: string[] } {
     const db = this.deps.inventory
-    if (!getManifestLocation(db, btih) || !db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='manifest_files'").get()) return { inspected: false }
-    const { count } = db.prepare('SELECT count(*) AS count FROM manifest_files WHERE btih=?').get(btih) as { count: number }
-    const exampleFiles = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='manifest_paths'").get()
-      ? (db.prepare('SELECT path FROM manifest_paths WHERE btih=? ORDER BY file_index LIMIT 5').all(btih) as { path: string }[]).map(({ path }) => path)
+    if (
+      !getManifestLocation(db, btih) ||
+      !db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='manifest_files'").get()
+    )
+      return { inspected: false }
+    const { count } = db.prepare('SELECT count(*) AS count FROM manifest_files WHERE btih=?').get(btih) as {
+      count: number
+    }
+    const exampleFiles = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='manifest_paths'")
+      .get()
+      ? (
+          db
+            .prepare('SELECT path FROM manifest_paths WHERE btih=? ORDER BY file_index LIMIT 5')
+            .all(btih) as { path: string }[]
+        ).map(({ path }) => path)
       : undefined
     return { inspected: count > 0, fileCount: count, exampleFiles }
   }
@@ -146,12 +208,22 @@ export class DatabaseSetup {
       })
       signal.throwIfAborted()
       importInventory(this.deps.inventory, result.path, { merge: true })
-      let indexed = 0, failed = 0
+      let indexed = 0,
+        failed = 0
       for (const [i, entry] of result.manifests.entries()) {
         if (signal.aborted) break
-        this.report({ phase: 'manifest', name: basename(entry.path), completed: i, total: result.manifests.length })
-        try { indexManifest(this.deps.inventory, entry.btih, entry.path); indexed++ }
-        catch { failed++ }
+        this.report({
+          phase: 'manifest',
+          name: basename(entry.path),
+          completed: i,
+          total: result.manifests.length
+        })
+        try {
+          indexManifest(this.deps.inventory, entry.btih, entry.path)
+          indexed++
+        } catch {
+          failed++
+        }
         await setImmediate()
       }
       return { count: result.count, skipped: result.skipped, indexed, failed, paused: signal.aborted }
@@ -166,12 +238,19 @@ export class DatabaseSetup {
 
   private zlib3Ready(): boolean {
     const { catalog } = this.deps
-    return !!catalog.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='zlib3_reported_hashes'").get() &&
-      !!catalog.prepare('SELECT 1 FROM zlib3_reported_hashes LIMIT 1').get()
+    return (
+      !!catalog
+        .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='zlib3_reported_hashes'")
+        .get() && !!catalog.prepare('SELECT 1 FROM zlib3_reported_hashes LIMIT 1').get()
+    )
   }
 
   private starterCompleted(): Set<string> {
-    return new Set((this.deps.catalog.prepare('SELECT id FROM setup_starter').all() as { id: string }[]).map(({ id }) => id))
+    return new Set(
+      (this.deps.catalog.prepare('SELECT id FROM setup_starter').all() as { id: string }[]).map(
+        ({ id }) => id
+      )
+    )
   }
 
   buildStarter(profile: SetupProfile, syncManifests: boolean): Promise<StarterResult | null> {
@@ -190,25 +269,51 @@ export class DatabaseSetup {
         const bind = createReleaseBinder(this.deps.inventory)
         for (const input of pending) {
           signal.throwIfAborted()
-          const stage = { phase: 'download', profile, name: input.name, completed, total: pending.length } as const
+          const stage = {
+            phase: 'download',
+            profile,
+            name: input.name,
+            completed,
+            total: pending.length
+          } as const
           this.report(stage)
-          const source = await (this.deps.downloadStarter ?? downloadStarterInput)(input.id, folder, signal,
-            (bytes, totalBytes) => this.report({ ...stage, bytes, totalBytes: totalBytes ?? undefined }))
+          const source = await (this.deps.downloadStarter ?? downloadStarterInput)(
+            input.id,
+            folder,
+            signal,
+            (bytes, totalBytes) => this.report({ ...stage, bytes, totalBytes: totalBytes ?? undefined })
+          )
           signal.throwIfAborted()
           this.report({ ...stage, phase: 'import' })
-          await (this.deps.importStarter ?? importStarterInput)(catalog, input.id, source, signal,
-            (records) => this.report({ ...stage, phase: 'import', records }), bind)
+          await (this.deps.importStarter ?? importStarterInput)(
+            catalog,
+            input.id,
+            source,
+            signal,
+            (records) => this.report({ ...stage, phase: 'import', records }),
+            bind
+          )
           signal.throwIfAborted()
           record.run(input.id)
           completed++
         }
         if (syncManifests) {
-          try { manifests = await this.syncManifests(signal, undefined, 4) }
-          catch { if (!signal.aborted) manifestError = true }
+          try {
+            manifests = await this.syncManifests(signal, undefined, 4)
+          } catch {
+            if (!signal.aborted) manifestError = true
+          }
         }
-      } catch (error) { if (!signal.aborted) throw error }
-      return { completed, skipped: inputs.length - pending.length, paused: signal.aborted,
-        ...(manifests ? { manifests } : {}), ...(manifestError ? { manifestError } : {}) }
+      } catch (error) {
+        if (!signal.aborted) throw error
+      }
+      return {
+        completed,
+        skipped: inputs.length - pending.length,
+        paused: signal.aborted,
+        ...(manifests ? { manifests } : {}),
+        ...(manifestError ? { manifestError } : {})
+      }
     })
   }
 
@@ -216,31 +321,82 @@ export class DatabaseSetup {
     return this.run((signal) => this.syncManifests(signal, bookId))
   }
 
-  private async syncManifests(signal: AbortSignal, bookId?: string, maxPasses = 1): Promise<ManifestSyncResult> {
+  private async syncManifests(
+    signal: AbortSignal,
+    bookId?: string,
+    maxPasses = 1
+  ): Promise<ManifestSyncResult> {
     const { catalog, inventory } = this.deps
-    const present = inventory.prepare('SELECT 1 FROM release_sources WHERE obsolete = 0 AND url IS NOT NULL LIMIT 1').get()
-    if (!present) await this.loadInventory(signal)
-    let indexed = 0, failed = 0
+    const present = inventory
+      .prepare('SELECT 1 FROM release_sources WHERE obsolete = 0 AND url IS NOT NULL LIMIT 1')
+      .get()
+    const existing = inventory.prepare('SELECT 1 FROM releases LIMIT 1').get()
+    let inventorySource: InventorySetupResult['source'] | undefined
+    let inventoryError: unknown
+    if (!present) {
+      try {
+        inventorySource = (await this.loadInventory(signal)).source
+      } catch (error) {
+        signal.throwIfAborted()
+        if (!existing) throw error
+        // The user can still work with manifests they have already imported.
+        inventoryError = error
+      }
+    }
+    let indexed = 0,
+      failed = 0
+    let rateLimitedUntil: number | undefined
+    let manifestWarning: string | undefined
     const attempted = new Set<string>()
     for (let pass = 0; pass < maxPasses && attempted.size < 100; pass++) {
       signal.throwIfAborted()
-      const candidates = bookId === undefined ? planCatalogManifests(catalog, inventory, 100 - attempted.size) : planBookManifests(catalog, inventory, bookId)
+      const rewind = bookId === undefined ? checkpointManifestScan(catalog) : undefined
+      const candidates =
+        bookId === undefined
+          ? planCatalogManifests(catalog, inventory, 100 - attempted.size)
+          : planBookManifests(catalog, inventory, bookId)
       const zlib3 = bookId && getZlib3FileMapping(catalog, bookId)
       if (zlib3 && !getManifestLocation(inventory, zlib3.btih)) {
-        const source = inventory.prepare(`SELECT r.btih,r.name,s.url FROM releases r JOIN release_sources s USING(btih)
-          WHERE r.btih=? AND r.name=? AND s.obsolete=0 AND s.url IS NOT NULL`).get(zlib3.btih, zlib3.name) as typeof candidates[number] | undefined
-        if (source && candidates.length < 8 && !candidates.some(({ btih }) => btih === source.btih)) candidates.push(source)
+        const source = inventory
+          .prepare(
+            `SELECT r.btih,r.name,s.url FROM releases r JOIN release_sources s USING(btih)
+          WHERE r.btih=? AND r.name=? AND s.obsolete=0 AND s.url IS NOT NULL`
+          )
+          .get(zlib3.btih, zlib3.name) as (typeof candidates)[number] | undefined
+        if (source && candidates.length < 8 && !candidates.some(({ btih }) => btih === source.btih))
+          candidates.push(source)
       }
       const choices = candidates.filter(({ btih }) => !attempted.has(btih))
       for (const [i, source] of choices.entries()) {
         if (signal.aborted) break
         attempted.add(source.btih)
-        try { await this.loadManifest(source.btih, signal, i, choices.length); indexed++ }
-        catch { if (!signal.aborted) failed++ }
+        try {
+          await this.loadManifest(source.btih, signal, i, choices.length)
+          indexed++
+        } catch (error) {
+          if (signal.aborted) break
+          failed++
+          if (error instanceof Error) manifestWarning = error.message
+          rateLimitedUntil = setupRateLimitedUntil(error)
+          if (rateLimitedUntil !== undefined) break
+        }
       }
-      if (signal.aborted || bookId !== undefined || !catalogManifestScanPending(catalog)) break
+      if (signal.aborted || rateLimitedUntil !== undefined) {
+        rewind?.()
+        break
+      }
+      if (bookId !== undefined || !catalogManifestScanPending(catalog)) break
     }
-    return { indexed, failed, paused: signal.aborted, discoveryPending: bookId === undefined && catalogManifestScanPending(catalog) }
+    return {
+      indexed,
+      failed,
+      paused: signal.aborted || rateLimitedUntil !== undefined,
+      discoveryPending: bookId === undefined && catalogManifestScanPending(catalog),
+      ...(inventorySource ? { inventorySource } : {}),
+      ...(inventoryError instanceof Error ? { inventoryWarning: inventoryError.message } : {}),
+      ...(manifestWarning ? { manifestWarning } : {}),
+      ...(rateLimitedUntil !== undefined ? { rateLimitedUntil } : {})
+    }
   }
 
   importSource(format: SourceFormat, path: string): Promise<{ inserted: number; records: number } | null> {
@@ -248,7 +404,9 @@ export class DatabaseSetup {
       const stage = { phase: 'import', name: basename(path), completed: 0, total: 1 } as const
       this.report(stage)
       await this.checkSpace(this.deps.directory, this.deps.importReserve ?? 1024n ** 3n)
-      return importSourceFile(this.deps.catalog, format, path, signal, (records) => this.report({ ...stage, records }))
+      return importSourceFile(this.deps.catalog, format, path, signal, (records) =>
+        this.report({ ...stage, records })
+      )
     })
   }
 
@@ -256,14 +414,20 @@ export class DatabaseSetup {
     await mkdir(folder, { recursive: true, mode: 0o700 })
     if (!(await lstat(folder)).isDirectory()) throw new Error('The setup folder is not a regular directory.')
     const disk = await statfs(folder, { bigint: true })
-    if (disk.bavail * disk.bsize < bytes) throw new Error(`Not enough free space for setup. Allow at least ${Number(bytes / 1024n ** 3n)} GiB.`)
+    if (disk.bavail * disk.bsize < bytes)
+      throw new Error(`Not enough free space for setup. Allow at least ${Number(bytes / 1024n ** 3n)} GiB.`)
   }
 
   selectedShards(ids: SetupShardId[]): SetupShard[] {
     const choices = new Map(this.overview().shards.map((shard) => [key(shard.btih, shard.index), shard]))
     const selected = ids.map((id) => choices.get(key(id.btih, id.index)))
-    if (selected.some((item) => !item)) throw new Error('Prepare the metadata sources again before starting this selection.')
-    if (selected.some((item) => item && classifyMetadataFile(item.name)?.kind === 'zlib3-map') && !this.zlib3Ready()) throw new Error('Import Z-Library 3 records before downloading their file map.')
+    if (selected.some((item) => !item))
+      throw new Error('Prepare the metadata sources again before starting this selection.')
+    if (
+      selected.some((item) => item && classifyMetadataFile(item.name)?.kind === 'zlib3-map') &&
+      !this.zlib3Ready()
+    )
+      throw new Error('Import Z-Library 3 records before downloading their file map.')
     return selected.filter((item): item is SetupShard => item !== undefined)
   }
 
@@ -286,8 +450,12 @@ export class DatabaseSetup {
   }
 
   private available(btih: string): boolean {
-    return !!this.deps.inventory.prepare(`SELECT 1 FROM releases r LEFT JOIN release_sources s USING(btih)
-      WHERE r.btih = ? AND COALESCE(s.obsolete, 0) = 0`).get(btih)
+    return !!this.deps.inventory
+      .prepare(
+        `SELECT 1 FROM releases r LEFT JOIN release_sources s USING(btih)
+      WHERE r.btih = ? AND COALESCE(s.obsolete, 0) = 0`
+      )
+      .get(btih)
   }
 
   private run<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T | null> {
@@ -295,15 +463,18 @@ export class DatabaseSetup {
     const controller = new AbortController()
     this.controller = controller
     this.state = null
-    const job = Promise.resolve().then(() => work(controller.signal)).catch((error: unknown) => {
-      if (controller.signal.aborted) return null
-      throw error
-    }).finally(() => {
-      this.controller = undefined
-      this.runningJob = undefined
-      this.state = null
-      this.notify(null)
-    })
+    const job = Promise.resolve()
+      .then(() => work(controller.signal))
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return null
+        throw error
+      })
+      .finally(() => {
+        this.controller = undefined
+        this.runningJob = undefined
+        this.state = null
+        this.notify(null)
+      })
     this.runningJob = job
     return job
   }
@@ -313,63 +484,133 @@ export class DatabaseSetup {
     this.notify(progress)
   }
 
-  private async loadInventory(signal: AbortSignal): Promise<number> {
+  private async loadInventory(signal: AbortSignal): Promise<InventorySetupResult> {
     const stage = { phase: 'inventory', name: 'torrents.json', completed: 0, total: 1 } as const
     this.report(stage)
-    const source = await (this.deps.fetchInventory ?? fetchSetupInventory)(this.cache, signal, (bytes, totalBytes) => {
-      this.report({ ...stage, bytes, totalBytes: totalBytes ?? undefined })
-    })
+    const hasImportedInventory = !!this.deps.inventory
+      .prepare(
+        `SELECT 1 FROM releases
+      WHERE btih NOT IN (SELECT btih FROM local_inventory_releases) LIMIT 1`
+      )
+      .get()
+    const { count: existingCount } = this.deps.inventory
+      .prepare('SELECT count(*) AS count FROM releases')
+      .get() as { count: number }
+    let source: Awaited<ReturnType<typeof fetchSetupInventory>>
+    try {
+      source = await (this.deps.fetchInventory ?? fetchSetupInventory)(
+        this.cache,
+        signal,
+        (bytes, totalBytes) => {
+          this.report({ ...stage, bytes, totalBytes: totalBytes ?? undefined })
+        },
+        this.deps.bundledInventoryPath
+      )
+    } catch (error) {
+      signal.throwIfAborted()
+      if (!hasImportedInventory) throw error
+      return { count: existingCount, source: 'existing' }
+    }
     signal.throwIfAborted()
-    return importInventory(this.deps.inventory, source, {
+    // An older fallback must not replace a previously imported remote inventory
+    // (or resurrect releases it marked obsolete). Local-only rows can be enriched.
+    if (source.source !== 'live' && hasImportedInventory) {
+      return { count: existingCount, source: 'existing' }
+    }
+    const count = importInventory(this.deps.inventory, source.path, {
       retainLocalOnly: true,
+      expectedSha256: source.sha256,
       onProgress: (completed, total) => this.report({ ...stage, inventoryRecords: { completed, total } })
     })
+    return { count, source: source.source }
   }
 
-  private async loadManifest(btih: string, signal: AbortSignal, completed: number, total: number): Promise<number> {
-    const release = this.deps.inventory.prepare('SELECT r.name, s.url FROM releases r LEFT JOIN release_sources s USING(btih) WHERE r.btih = ?').get(btih) as { name: string; url: string | null } | undefined
-    if (!release || !this.available(btih)) throw new Error('This release is missing or obsolete in your inventory.')
+  private async loadManifest(
+    btih: string,
+    signal: AbortSignal,
+    completed: number,
+    total: number
+  ): Promise<number> {
+    const release = this.deps.inventory
+      .prepare(
+        'SELECT r.name, s.url FROM releases r LEFT JOIN release_sources s USING(btih) WHERE r.btih = ?'
+      )
+      .get(btih) as { name: string; url: string | null } | undefined
+    if (!release || !this.available(btih))
+      throw new Error('This release is missing or obsolete in your inventory.')
     const stage = { phase: 'manifest', name: release.name, completed, total } as const
     this.report(stage)
     const local = getManifestLocation(this.deps.inventory, btih)
     if (local && (await lstat(local).catch(() => null))?.isFile()) {
       signal.throwIfAborted()
-      try { return indexManifest(this.deps.inventory, btih, local) }
-      catch { /* A changed local manifest must be replaced by a verified cached/downloaded copy. */ }
+      try {
+        return indexManifest(this.deps.inventory, btih, local)
+      } catch {
+        /* A changed local manifest must be replaced by a verified cached/downloaded copy. */
+      }
     }
-    const source = await (this.deps.fetchManifest ?? fetchSetupManifest)(btih, join(this.cache, 'manifests'), signal, (bytes, totalBytes) => {
-      this.report({ ...stage, bytes, totalBytes: totalBytes ?? undefined })
-    }, release.url ?? undefined)
+    const source = await (this.deps.fetchManifest ?? fetchSetupManifest)(
+      btih,
+      join(this.cache, 'manifests'),
+      signal,
+      (bytes, totalBytes) => {
+        this.report({ ...stage, bytes, totalBytes: totalBytes ?? undefined })
+      },
+      release.url ?? undefined
+    )
     signal.throwIfAborted()
     return indexManifest(this.deps.inventory, btih, source)
   }
 
-  private async buildShard(shard: SetupShard, signal: AbortSignal, completed: number, total: number): Promise<void> {
+  private async buildShard(
+    shard: SetupShard,
+    signal: AbortSignal,
+    completed: number,
+    total: number
+  ): Promise<void> {
     const { catalog, inventory } = this.deps
     await mkdir(this.payloads, { recursive: true, mode: 0o700 })
     const root = await lstat(this.payloads)
     if (!root.isDirectory()) throw new Error('The setup metadata folder is not a regular directory.')
     const file = join(this.payloads, metadataShardFileName(shard))
-    const prior = catalog.prepare('SELECT snapshot FROM setup_shards WHERE btih = ? AND file_index = ?').get(shard.btih, shard.index) as { snapshot: string } | undefined
+    const prior = catalog
+      .prepare('SELECT snapshot FROM setup_shards WHERE btih = ? AND file_index = ?')
+      .get(shard.btih, shard.index) as { snapshot: string } | undefined
     let identity = await this.checkPayload(file, shard.size)
-    const recorded = identity !== null && (prior?.snapshot === identity || identity.startsWith(`${prior?.snapshot}:`))
+    const recorded =
+      identity !== null && (prior?.snapshot === identity || identity.startsWith(`${prior?.snapshot}:`))
     const disk = await statfs(this.payloads, { bigint: true })
     const reserve = this.deps.importReserve ?? importReserve
-    if (disk.bavail * disk.bsize < reserve + (identity ? 0n : BigInt(shard.size)) + 160n * 1024n ** 2n) throw new Error('Not enough space for this shard and SQLite working files.')
+    if (disk.bavail * disk.bsize < reserve + (identity ? 0n : BigInt(shard.size)) + 160n * 1024n ** 2n)
+      throw new Error('Not enough space for this shard and SQLite working files.')
     if (!recorded) {
       const source = metadataShard(inventory, shard.btih, shard.index, true)
-      if (!source || source.name !== shard.name || source.size !== shard.size) throw new Error('The selected shard no longer matches its indexed manifest.')
+      if (!source || source.name !== shard.name || source.size !== shard.size)
+        throw new Error('The selected shard no longer matches its indexed manifest.')
       const progress = { phase: 'download', name: shard.name, completed, total } as const
       this.report(progress)
       const record = async (): Promise<void> => {
         identity = await this.checkPayload(file, shard.size)
         if (!identity) throw new Error('The downloaded shard is missing.')
         const stable = identity.split(':').slice(0, 4).join(':')
-        catalog.prepare(`INSERT INTO setup_shards VALUES (?, ?, ?, 0) ON CONFLICT(btih, file_index) DO UPDATE SET snapshot = excluded.snapshot, complete = 0`).run(shard.btih, shard.index, stable)
+        catalog
+          .prepare(
+            `INSERT INTO setup_shards VALUES (?, ?, ?, 0) ON CONFLICT(btih, file_index) DO UPDATE SET snapshot = excluded.snapshot, complete = 0`
+          )
+          .run(shard.btih, shard.index, stable)
       }
-      await (this.deps.download ?? downloadMetadataShard)(source, this.payloads, signal, (manifest, stage, index, signal) =>
-        runAriaTorrent(manifest, stage, index, signal, false, this.deps.rates(), { longTransfer: true, resume: true, onProgress: (transfer) => this.report({ ...progress, transfer }) }),
-      { resume: true, onPublished: record })
+      await (this.deps.download ?? downloadMetadataShard)(
+        source,
+        this.payloads,
+        signal,
+        (manifest, stage, index, signal) =>
+          runAriaTorrent(manifest, stage, index, signal, false, this.deps.rates(), {
+            longTransfer: true,
+            resume: true,
+            onProgress: (transfer) => this.report({ ...progress, transfer })
+          }),
+        { resume: true, onPublished: record }
+      )
       // Injected fixture downloaders may return without using the publication callback.
       if (this.deps.download) await record()
       identity = await this.checkPayload(file, shard.size)
@@ -378,18 +619,40 @@ export class DatabaseSetup {
     signal.throwIfAborted()
     const progress = { phase: 'import', name: shard.name, completed, total } as const
     this.report(progress)
-    const format = classifyMetadataFile(shard.name)
-    if (!format) throw new Error('This metadata file does not match a supported import format.')
+    // selectedShards only returns names that this classifier accepts.
+    const format = classifyMetadataFile(shard.name)!
     if (format.kind === 'zlib3-map') {
-      await importZlib3FileMap(catalog, inventory, file, signal, (records) => this.report({ ...progress, records }))
+      await importZlib3FileMap(catalog, inventory, file, signal, (records) =>
+        this.report({ ...progress, records })
+      )
     } else if (format.kind === 'libgen-fiction' || format.kind === 'libgen-nonfiction') {
-      await importLibgenTable(catalog, file, format.kind === 'libgen-fiction' ? 'fiction' : 'nonfiction', signal, (records) => this.report({ ...progress, records }), createReleaseBinder(inventory))
+      await importLibgenTable(
+        catalog,
+        file,
+        format.kind === 'libgen-fiction' ? 'fiction' : 'nonfiction',
+        signal,
+        (records) => this.report({ ...progress, records }),
+        createReleaseBinder(inventory)
+      )
     } else {
-      const result = await importCatalogResumable(catalog, file, { signal, bindRelease: createReleaseBinder(inventory), onProgress: (update) => this.report({ ...progress, bytes: update.committedBytes, totalBytes: update.totalBytes ?? undefined, records: update.inserted + update.updated + update.unchanged }) })
+      const result = await importCatalogResumable(catalog, file, {
+        signal,
+        bindRelease: createReleaseBinder(inventory),
+        onProgress: (update) =>
+          this.report({
+            ...progress,
+            bytes: update.committedBytes,
+            totalBytes: update.totalBytes ?? undefined,
+            records: update.inserted + update.updated + update.unchanged
+          })
+      })
       if (result.status === 'paused') signal.throwIfAborted()
     }
-    if ((await this.checkPayload(file, shard.size)) !== identity) throw new Error('The cached metadata changed during import.')
-    catalog.prepare('UPDATE setup_shards SET complete = 1 WHERE btih = ? AND file_index = ?').run(shard.btih, shard.index)
+    if ((await this.checkPayload(file, shard.size)) !== identity)
+      throw new Error('The cached metadata changed during import.')
+    catalog
+      .prepare('UPDATE setup_shards SET complete = 1 WHERE btih = ? AND file_index = ?')
+      .run(shard.btih, shard.index)
   }
 
   private async checkPayload(path: string, size: number): Promise<string | null> {
@@ -398,9 +661,12 @@ export class DatabaseSetup {
       throw error
     })
     if (!stat) return null
-    if (!stat.isFile() || stat.size !== BigInt(size)) throw new Error('The cached metadata is not the expected regular file.')
+    if (!stat.isFile() || stat.size !== BigInt(size))
+      throw new Error('The cached metadata is not the expected regular file.')
     return [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join(':')
   }
 }
 
-function key(btih: string, index: number): string { return `${btih}:${index}` }
+function key(btih: string, index: number): string {
+  return `${btih}:${index}`
+}

@@ -19,7 +19,14 @@ describe('manifest folder scan', () => {
         db.prepare('INSERT INTO releases VALUES (?, ?, ?, ?, ?)').run(hash, name, 'books', 0, 3)
       }
       const control = { pauseRequested: false }
-      const first = await indexManifestDirectory(db, dir, () => { control.pauseRequested = true }, control)
+      const first = await indexManifestDirectory(
+        db,
+        dir,
+        () => {
+          control.pauseRequested = true
+        },
+        control
+      )
       expect(first.paused).toBe(true)
       expect(first.indexed).toBe(1)
       const resumed = await indexManifestDirectory(db, dir)
@@ -28,7 +35,10 @@ describe('manifest folder scan', () => {
       const again = await indexManifestDirectory(db, dir)
       expect(again.indexed).toBe(0)
       expect(again.skipped).toBe(2)
-    } finally { db.close(); rmSync(dir, { recursive: true, force: true }) }
+    } finally {
+      db.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
   it('reports invalid manifests and skips non-matching names', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'manifest-batch-'))
@@ -37,13 +47,20 @@ describe('manifest folder scan', () => {
       writeFileSync(join(dir, `${'a'.repeat(40)}.torrent`), 'not bencoded')
       writeFileSync(join(dir, 'readme.txt'), 'ignored')
       // Symbolic links are optional on Windows; when supported they are ignored.
-      try { symlinkSync(join(dir, 'readme.txt'), join(dir, `${'b'.repeat(40)}.torrent`)) } catch { /* unavailable */ }
+      try {
+        symlinkSync(join(dir, 'readme.txt'), join(dir, `${'b'.repeat(40)}.torrent`))
+      } catch {
+        /* unavailable */
+      }
       const events: number[] = []
       const result = await indexManifestDirectory(db, dir, (p) => events.push(p.failed))
       expect(result.failed).toBe(1)
       expect(result.indexed).toBe(0)
       expect(result.skipped).toBeGreaterThanOrEqual(1)
       expect(events).toEqual([1])
-    } finally { db.close(); rmSync(dir, { recursive: true, force: true }) }
+    } finally {
+      db.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })

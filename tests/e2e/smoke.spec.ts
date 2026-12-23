@@ -21,12 +21,23 @@ test('filters catalog results and saves books selected across pages', async () =
         for (let i = 0; i < 28; i++) {
           const suffix = String(i).padStart(2, '0')
           const title = `Catalog Title ${suffix}`
-          const row = insert.run(`catalog-${suffix}`, title, 'Writer', '', i === 27 ? 'fr' : 'en', i === 0 ? 'epub' : '', i === 0 ? '978-0-14-032872-1' : '', '[]')
+          const row = insert.run(
+            `catalog-${suffix}`,
+            title,
+            'Writer',
+            '',
+            i === 27 ? 'fr' : 'en',
+            i === 0 ? 'epub' : '',
+            i === 0 ? '978-0-14-032872-1' : '',
+            '[]'
+          )
           index.run(row.lastInsertRowid, title, 'Writer')
           addCollection.run(`catalog-${suffix}`, i % 2 ? 'LibGen.rs fiction' : 'Z-Library')
         }
       })()
-    } finally { db.close() }
+    } finally {
+      db.close()
+    }
     app = await electron.launch({ args: ['.', `--user-data-dir=${dir}`] })
     const window = await app.firstWindow()
     await expect(window.getByText('28 books ready', { exact: true })).toBeVisible()
@@ -42,12 +53,17 @@ test('filters catalog results and saves books selected across pages', async () =
     const titleSort = window.getByRole('button', { name: 'Title', exact: true })
     await titleSort.click()
     await titleSort.click()
-    await expect(window.getByRole('columnheader', { name: 'Title', exact: true })).toHaveAttribute('aria-sort', 'descending')
+    await expect(window.getByRole('columnheader', { name: 'Title', exact: true })).toHaveAttribute(
+      'aria-sort',
+      'descending'
+    )
     const rows = window.getByRole('table', { name: 'Catalog search results' }).getByRole('row')
     await expect(rows.nth(1)).toContainText('Catalog Title 27')
     await window.getByRole('combobox', { name: 'Language', exact: true }).selectOption('en')
     await expect(window.getByText('Page 1 of 2 · 27 books')).toBeVisible()
-    await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false }) })
+    await app.evaluate(({ dialog }) => {
+      dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false })
+    })
     await window.getByRole('combobox', { name: 'Collection', exact: true }).selectOption('Z-Library')
     await expect(window.getByText('Page 1 of 1 · 14 books')).toBeVisible()
     await window.getByRole('button', { name: 'Book actions' }).click()
@@ -62,7 +78,10 @@ test('filters catalog results and saves books selected across pages', async () =
     await window.getByRole('menuitem', { name: 'Bookmark selected' }).click()
     await expect(window.getByText('Bookmarked 2 books.')).toBeVisible()
     await titleSort.click()
-    await expect(window.getByRole('columnheader', { name: 'Title', exact: true })).not.toHaveAttribute('aria-sort', /.+/)
+    await expect(window.getByRole('columnheader', { name: 'Title', exact: true })).not.toHaveAttribute(
+      'aria-sort',
+      /.+/
+    )
     await expect(window.getByText('Page 1 of 2 · 27 books')).toBeVisible()
     await expect(rows.nth(1)).toContainText('Catalog Title 00')
     await window.getByRole('button', { name: 'Library', exact: true }).click()
@@ -84,7 +103,16 @@ test('manages selected library books across pages', async () => {
   db.transaction(() => {
     for (let i = 0; i < 27; i++) {
       const id = `book-${String(i).padStart(2, '0')}`
-      insert.run(id, `Title ${String(i).padStart(2, '0')}`, 'Writer', '', i === 26 ? 'fr' : 'en', '', '', '[]')
+      insert.run(
+        id,
+        `Title ${String(i).padStart(2, '0')}`,
+        'Writer',
+        '',
+        i === 26 ? 'fr' : 'en',
+        '',
+        '',
+        '[]'
+      )
       addBook(db, id)
     }
   })()
@@ -94,13 +122,18 @@ test('manages selected library books across pages', async () => {
     app = await electron.launch({ args: ['.', `--user-data-dir=${dir}`] })
     const window = await app.firstWindow()
     await window.getByRole('button', { name: 'Library', exact: true }).click()
-    await expect(window.getByRole('navigation', { name: 'Library pages' }).getByText(/27 books/)).toBeVisible()
+    await expect(
+      window.getByRole('navigation', { name: 'Library pages' }).getByText(/27 books/)
+    ).toBeVisible()
     await window.getByRole('button', { name: /Title/ }).click()
-    await expect(window.getByRole('columnheader', { name: /Title/ })).toHaveAttribute('aria-sort', 'ascending')
+    await expect(window.getByRole('columnheader', { name: /Title/ })).toHaveAttribute(
+      'aria-sort',
+      'ascending'
+    )
     await window.getByLabel('Select Title 00 (book-00)').check()
     await window.getByRole('button', { name: 'Next', exact: true }).click()
     await window.getByLabel('Select Title 26 (book-26)').check()
-    await expect(window.getByText('2 selected (max 1,000 across pages)')).toBeVisible()
+    await expect(window.getByText(/^2 selected \(max 1\D?000 across pages\)$/)).toBeVisible()
     window.once('dialog', (dialog) => void dialog.accept())
     await window.getByRole('button', { name: 'Book actions' }).click()
     await window.getByRole('menuitem', { name: 'Remove selected' }).click()
@@ -119,43 +152,68 @@ test('requires download confirmation and keeps completed files when removing que
   try {
     const payload = Buffer.from('A locally created book fixture.\n')
     const md5 = createHash('md5').update(payload).digest('hex')
-    const id = `md5:${md5}`, fileName = `${md5}.txt`
+    const id = `md5:${md5}`,
+      fileName = `${md5}.txt`
     const title = 'Download fixture'
-    const info = Buffer.concat([Buffer.from(`d6:lengthi${payload.length}e4:name${fileName.length}:${fileName}12:piece lengthi16384e6:pieces20:`), createHash('sha1').update(payload).digest(), Buffer.from('e')])
+    const info = Buffer.concat([
+      Buffer.from(
+        `d6:lengthi${payload.length}e4:name${fileName.length}:${fileName}12:piece lengthi16384e6:pieces20:`
+      ),
+      createHash('sha1').update(payload).digest(),
+      Buffer.from('e')
+    ])
     const hash = createHash('sha1').update(info).digest('hex')
     const manifest = join(dir, `${hash}.torrent`)
     writeFileSync(manifest, Buffer.concat([Buffer.from('d4:info'), info, Buffer.from('e')]))
     const inv = openInventory(join(dir, 'inventory.db'))
     try {
-      inv.prepare('INSERT INTO releases VALUES (?, ?, ?, ?, ?)').run(hash, 'Fixture release', 'test', 0, payload.length)
+      inv
+        .prepare('INSERT INTO releases VALUES (?, ?, ?, ?, ?)')
+        .run(hash, 'Fixture release', 'test', 0, payload.length)
       indexManifest(inv, hash, manifest)
-    } finally { inv.close() }
+    } finally {
+      inv.close()
+    }
     const catalog = openCatalog(join(dir, 'catalog.db'))
     try {
       initializeLibrary(catalog)
-      catalog.prepare('INSERT INTO books VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, title, 'Tester', '', 'en', 'txt', '', '[]')
+      catalog
+        .prepare('INSERT INTO books VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(id, title, 'Tester', '', 'en', 'txt', '', '[]')
       addBook(catalog, id)
-      catalog.prepare('INSERT INTO books VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run('Missing match', 'Unsupported fixture', 'Tester', '', 'en', '', '', '[]')
+      catalog
+        .prepare('INSERT INTO books VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run('Missing match', 'Unsupported fixture', 'Tester', '', 'en', '', '', '[]')
       addBook(catalog, 'Missing match')
-    } finally { catalog.close() }
-    const books = join(dir, 'books'), file = join(books, fileName)
+    } finally {
+      catalog.close()
+    }
+    const books = join(dir, 'books'),
+      file = join(books, fileName)
     mkdirSync(books)
     writeFileSync(file, payload) // Exercises recovery of a previously verified file; no network or external reader.
     app = await electron.launch({ args: ['.', `--user-data-dir=${dir}`] })
     const window = await app.firstWindow()
-    await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false }) })
+    await app.evaluate(({ dialog }) => {
+      dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false })
+    })
     await window.getByRole('button', { name: 'Library', exact: true }).click()
-    const download = window.getByRole('row').filter({ hasText: title }).getByRole('button', { name: 'Download book', exact: true })
+    const download = window
+      .getByRole('row')
+      .filter({ hasText: title })
+      .getByRole('button', { name: 'Download book', exact: true })
     await download.click()
     await expect(download).toBeEnabled()
     expect(await window.evaluate(() => globalThis.window.downloads.list())).toEqual([])
-    await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false }) })
+    await app.evaluate(({ dialog }) => {
+      dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false })
+    })
     await window.getByRole('checkbox', { name: 'Select all books on this page' }).check()
     await window.getByRole('button', { name: 'Book actions' }).click()
     await window.getByRole('menuitem', { name: 'Download selected' }).click()
     await expect(window.getByText('1 queued, 0 already in Downloads, 1 skipped.')).toBeVisible()
     await window.getByText('Why books were skipped').click()
-    await expect(window.getByText(/Missing match: This book format is not supported/)).toBeVisible()
+    await expect(window.getByText(/Unsupported fixture: This book format is not supported/)).toBeVisible()
     await window.getByRole('button', { name: 'Downloads', exact: true }).click()
     const row = window.getByRole('row').filter({ hasText: title })
     await expect(row.getByText('Completed', { exact: true })).toBeVisible()
@@ -165,7 +223,9 @@ test('requires download confirmation and keeps completed files when removing que
     await row.getByRole('button', { name: 'Open file' }).click()
     await expect(window.getByText(/Could not open the file/)).toBeVisible()
     writeFileSync(file, payload)
-    await window.evaluate(() => { globalThis.confirm = (message) => message?.includes('will stay on disk') ?? false })
+    await window.evaluate(() => {
+      globalThis.confirm = (message) => message?.includes('will stay on disk') ?? false
+    })
     await row.getByRole('button', { name: 'Remove entry' }).click()
     await expect(window.getByText('No downloads in queue')).toBeVisible()
     unlinkSync(file) // Throws if removing the entry deleted the file.
@@ -177,13 +237,24 @@ test('requires download confirmation and keeps completed files when removing que
 
 test('persists transfer settings and switches the database directory on restart', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'book-haven-settings-e2e-'))
-  const newDb = join(dir, 'alternate'), newBooks = join(dir, 'new-books')
+  const newDb = join(dir, 'alternate'),
+    newBooks = join(dir, 'new-books')
   let app: Awaited<ReturnType<typeof electron.launch>> | undefined
   try {
-    mkdirSync(newDb); mkdirSync(newBooks)
+    mkdirSync(newDb)
+    mkdirSync(newBooks)
     const db = openInventory(join(newDb, 'inventory.db'))
-    try { db.prepare('INSERT INTO releases VALUES (?, ?, ?, ?, ?)').run('6'.repeat(40), 'alternate release', 'test', 0, 1) }
-    finally { db.close() }
+    try {
+      db.prepare('INSERT INTO releases VALUES (?, ?, ?, ?, ?)').run(
+        '6'.repeat(40),
+        'alternate release',
+        'test',
+        0,
+        1
+      )
+    } finally {
+      db.close()
+    }
     app = await electron.launch({ args: ['.', `--user-data-dir=${dir}`] })
     const window = await app.firstWindow()
     await window.getByText('Advanced Setup & Manual Import', { exact: true }).click()
@@ -198,10 +269,14 @@ test('persists transfer settings and switches the database directory on restart'
     await window.getByLabel('Bandwidth Limit (KiB/s, 0 = Unlimited)', { exact: true }).fill('128')
     await window.getByRole('button', { name: 'Save transfer settings' }).click()
     await expect(window.getByText('Transfer settings saved.')).toBeVisible()
-    await app.evaluate(({ dialog }, path) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] }) }, newBooks)
+    await app.evaluate(({ dialog }, path) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })
+    }, newBooks)
     await window.getByRole('button', { name: 'Choose downloads folder' }).click()
     await expect(window.getByText('New downloads will be saved to this folder.')).toBeVisible()
-    const savedBooks = await window.evaluate(async () => (await globalThis.window.settings.get()).downloadDirectory)
+    const savedBooks = await window.evaluate(
+      async () => (await globalThis.window.settings.get()).downloadDirectory
+    )
     // Native realpath normalizes Windows short names and macOS /var aliases.
     expect(realpathSync.native(savedBooks)).toBe(realpathSync.native(newBooks))
     await app.evaluate(({ dialog }, path) => {
@@ -223,9 +298,14 @@ test('persists transfer settings and switches the database directory on restart'
     await reopened.getByRole('button', { name: 'Settings', exact: true }).click()
     await expect(reopened.getByLabel('Automatic retries', { exact: true })).toHaveValue('2')
     await expect(reopened.getByLabel('Max Concurrent Downloads', { exact: true })).toHaveValue('3')
-    await expect(reopened.getByLabel('Bandwidth Limit (KiB/s, 0 = Unlimited)', { exact: true })).toHaveValue('128')
+    await expect(reopened.getByLabel('Bandwidth Limit (KiB/s, 0 = Unlimited)', { exact: true })).toHaveValue(
+      '128'
+    )
     await expect(reopened.getByText(savedBooks, { exact: true })).toBeVisible()
-  } finally { await app?.close(); rmSync(dir, { recursive: true, force: true }) }
+  } finally {
+    await app?.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('imports a local metadata file through Database and finds it in Catalog', async () => {
@@ -233,10 +313,20 @@ test('imports a local metadata file through Database and finds it in Catalog', a
   const source = join(dir, 'fixture.jsonl')
   let app: Awaited<ReturnType<typeof electron.launch>> | undefined
   try {
-    writeFileSync(source, JSON.stringify({ _source: { id: 'fixture', file_unified_data: { title_best: 'Imported fixture', author_best: 'Writer' } } }) + '\n')
+    writeFileSync(
+      source,
+      JSON.stringify({
+        _source: {
+          id: 'fixture',
+          file_unified_data: { title_best: 'Imported fixture', author_best: 'Writer' }
+        }
+      }) + '\n'
+    )
     app = await electron.launch({ args: ['.', `--user-data-dir=${dir}`] })
     const window = await app.firstWindow()
-    await app.evaluate(({ dialog }, path) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] }) }, source)
+    await app.evaluate(({ dialog }, path) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })
+    }, source)
     await window.getByText('Advanced Setup & Manual Import', { exact: true }).click()
     await window.getByRole('tab', { name: 'Local File Imports' }).click()
     await window.getByRole('button', { name: 'Import or resume metadata' }).click()
@@ -245,7 +335,10 @@ test('imports a local metadata file through Database and finds it in Catalog', a
     await window.getByLabel('Search books by title, author, or ISBN').fill('Imported fixture')
     await window.getByRole('button', { name: 'Search books', exact: true }).click()
     await expect(window.getByRole('cell', { name: /^Imported fixture/ })).toBeVisible()
-  } finally { await app?.close(); rmSync(dir, { recursive: true, force: true }) }
+  } finally {
+    await app?.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('guides local source selection and confirms the compressed size before networking', async () => {
@@ -256,8 +349,20 @@ test('guides local source selection and confirms the compressed size before netw
     const db = openInventory(join(dir, 'inventory.db'))
     try {
       const insert = db.prepare('INSERT INTO releases VALUES (?, ?, ?, ?, ?)')
-      insert.run(current, 'aa_derived_mirror_metadata_20261008.torrent', 'aa_derived_mirror_metadata', 0, 1518802364904)
-      insert.run('57a0493f9bb32271d6c9b473194dc7513355bf96', 'annas_archive_meta__aacid__zlib3_records__20240101T000000Z--20261001T000000Z.jsonl.seekable.zst.torrent', 'zlib', 1, 10)
+      insert.run(
+        current,
+        'aa_derived_mirror_metadata_20261008.torrent',
+        'aa_derived_mirror_metadata',
+        0,
+        1518802364904
+      )
+      insert.run(
+        '57a0493f9bb32271d6c9b473194dc7513355bf96',
+        'annas_archive_meta__aacid__zlib3_records__20240101T000000Z--20261001T000000Z.jsonl.seekable.zst.torrent',
+        'zlib',
+        1,
+        10
+      )
       db.exec(`CREATE TABLE manifest_metadata (btih, file_index, name);
         CREATE TABLE manifest_files (btih, file_index, size);
         CREATE TABLE manifest_locations (btih TEXT PRIMARY KEY, path TEXT NOT NULL)`)
@@ -270,12 +375,18 @@ test('guides local source selection and confirms the compressed size before netw
         db.prepare('INSERT INTO manifest_metadata VALUES (?,?,?)').run(current, index, name)
         db.prepare('INSERT INTO manifest_files VALUES (?,?,?)').run(current, index, size)
       }
-    } finally { db.close() }
+    } finally {
+      db.close()
+    }
     app = await electron.launch({ args: ['.', `--user-data-dir=${dir}`] })
     const window = await app.firstWindow()
     await app.evaluate(({ dialog }) => {
       dialog.showMessageBox = async (_window, options?: Electron.MessageBoxOptions) => {
-        if (!options?.message.includes('1 selected metadata file') || !options.detail?.includes('14.08 GB')) throw new Error('Wrong download confirmation.')
+        if (
+          !options?.message.includes('1 selected metadata file') ||
+          !/14[.,]08 GB/.test(options.detail ?? '')
+        )
+          throw new Error('Wrong download confirmation.')
         return { response: 0, checkboxChecked: false }
       }
     })
@@ -287,12 +398,15 @@ test('guides local source selection and confirms the compressed size before netw
     await expect(setup.getByRole('checkbox')).toHaveCount(0)
     await setup.getByLabel('Metadata collection').selectOption({ label: 'Anna’s Archive books' })
     await setup.getByRole('button', { name: 'Select visible files' }).click()
-    await expect(setup.getByText('1 selected · 14.08 GB compressed')).toBeVisible()
+    await expect(setup.getByText(/^1 selected · 14[.,]08 GB compressed$/)).toBeVisible()
     const build = setup.getByRole('button', { name: 'Download and import selected metadata' })
     await build.click()
     await expect(build).toBeEnabled()
     await expect(window.getByText('Idle', { exact: true })).toBeVisible()
-  } finally { await app?.close(); rmSync(dir, { recursive: true, force: true }) }
+  } finally {
+    await app?.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('generates local inventory and requires native confirmation before the HTTPS starter', async () => {
@@ -309,7 +423,12 @@ test('generates local inventory and requires native confirmation before the HTTP
     await app.evaluate(({ dialog }, manifests) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [manifests] })
       dialog.showMessageBox = async (_window, options?: Electron.MessageBoxOptions) => {
-        if (!options?.message.includes('starter catalog') || !options.detail?.includes('4.5 GB') || !options.detail?.includes('11 GiB')) throw new Error('Missing starter confirmation details.')
+        if (
+          !options?.message.includes('starter catalog') ||
+          !options.detail?.includes('4.5 GB') ||
+          !options.detail?.includes('11 GiB')
+        )
+          throw new Error('Missing starter confirmation details.')
         return { response: 0, checkboxChecked: false }
       }
     }, manifests)
@@ -323,7 +442,10 @@ test('generates local inventory and requires native confirmation before the HTTP
     await window.getByRole('button', { name: 'Generate inventory from manifests' }).click()
     await expect(window.getByRole('status').filter({ hasText: 'Found 1 download entry' })).toBeVisible()
     await expect(window.getByText('1 release imported', { exact: true })).toBeVisible()
-  } finally { await app?.close(); rmSync(dir, { recursive: true, force: true }) }
+  } finally {
+    await app?.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('opens the application shell with isolated renderer', async () => {
@@ -335,9 +457,16 @@ test('opens the application shell with isolated renderer', async () => {
     await expect(window.getByRole('heading', { name: 'Book Haven' })).toBeVisible()
     await expect(window.getByText('Not built', { exact: true })).toBeVisible()
     await expect(window.getByRole('button', { name: 'Download inventory' })).toBeHidden()
-    await expect(window.getByRole('progressbar', { name: 'Starter files imported' })).toHaveAttribute('value', '0')
+    await expect(window.getByRole('progressbar', { name: 'Starter files imported' })).toHaveAttribute(
+      'value',
+      '0'
+    )
     await expect(window.getByRole('button', { name: 'Add Z-Library 3 Shard' })).toBeDisabled()
-    await expect(window.getByText('Once the starter index is built, expand it with newer Z-Library 3 shards.', { exact: true })).toBeVisible()
+    await expect(
+      window.getByText('Once the starter index is built, expand it with newer Z-Library 3 shards.', {
+        exact: true
+      })
+    ).toBeVisible()
     await window.getByRole('button', { name: 'Library', exact: true }).click()
     await expect(window.getByRole('heading', { name: 'Your library is empty' })).toBeVisible()
     await window.getByRole('button', { name: 'Browse Catalog' }).click()
@@ -370,9 +499,13 @@ test('opens the application shell with isolated renderer', async () => {
     await local.press('Enter')
     await expect(local).toHaveAttribute('aria-selected', 'true')
     await expect(window.getByRole('button', { name: 'Download inventory' })).toBeHidden()
-    await expect(window.getByRole('tabpanel', { name: 'Local File Imports' }).locator('details')).toHaveCount(0)
+    await expect(window.getByRole('tabpanel', { name: 'Local File Imports' }).locator('details')).toHaveCount(
+      0
+    )
     await window.getByRole('button', { name: 'Search torrents', exact: true }).click()
-    await expect(window.getByRole('status').filter({ hasText: 'No torrents match this search.' })).toBeVisible()
+    await expect(
+      window.getByRole('status').filter({ hasText: 'No torrents match this search.' })
+    ).toBeVisible()
     expect(await window.evaluate(() => typeof (window as unknown as { require?: unknown }).require)).toBe(
       'undefined'
     )

@@ -1,7 +1,13 @@
 // @vitest-environment node
 import type Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { catalogManifestScanPending, createBookManifestHintRecorder, planBookManifests, planCatalogManifests, recordBookManifestHints } from '../../src/main/services/bookManifestPlan'
+import {
+  catalogManifestScanPending,
+  createBookManifestHintRecorder,
+  planBookManifests,
+  planCatalogManifests,
+  recordBookManifestHints
+} from '../../src/main/services/bookManifestPlan'
 import { openCatalog } from '../../src/main/services/catalog'
 import { openInventory } from '../../src/main/services/inventory'
 
@@ -14,12 +20,19 @@ beforeEach(() => {
   catalog = openCatalog(':memory:')
   inventory = openInventory(':memory:')
 })
-afterEach(() => { catalog.close(); inventory.close() })
+afterEach(() => {
+  catalog.close()
+  inventory.close()
+})
 
 function book(id: string, paths: unknown): void {
   catalog.prepare(`INSERT INTO books VALUES (?, '', '', '', '', '', '', ?)`).run(id, JSON.stringify(paths))
 }
-function release(n: number, name: string, { url = `${ORIGIN}external/group/${name}`, obsolete = false, metadata = false } = {}) {
+function release(
+  n: number,
+  name: string,
+  { url = `${ORIGIN}external/group/${name}`, obsolete = false, metadata = false } = {}
+) {
   const btih = HASH(n)
   inventory.prepare(`INSERT INTO releases VALUES (?, ?, 'group', ?, 12)`).run(btih, name, Number(metadata))
   inventory.prepare(`INSERT INTO release_sources VALUES (?, ?, ?)`).run(btih, url, Number(obsolete))
@@ -35,10 +48,20 @@ describe('book manifest source planning', () => {
     release(5, 'bad.torrent', { url: 'https://example.com/bad.torrent' })
     release(6, 'indexed.torrent')
     release(7, 'unrelated.torrent')
-    inventory.exec('CREATE TABLE manifest_files (btih TEXT, file_index INTEGER, PRIMARY KEY (btih, file_index))')
+    inventory.exec(
+      'CREATE TABLE manifest_files (btih TEXT, file_index INTEGER, PRIMARY KEY (btih, file_index))'
+    )
     inventory.prepare('INSERT INTO manifest_files VALUES (?, 1)').run(HASH(6))
-    book('book', ['old.torrent', 'indexed.torrent', '../../unrelated.torrent', 'metadata.torrent', 'bad.torrent',
-      { torrent_path: 'target.torrent', file_level1: 'thing.zip' }, 'target.torrent', 'second.torrent'])
+    book('book', [
+      'old.torrent',
+      'indexed.torrent',
+      '../../unrelated.torrent',
+      'metadata.torrent',
+      'bad.torrent',
+      { torrent_path: 'target.torrent', file_level1: 'thing.zip' },
+      'target.torrent',
+      'second.torrent'
+    ])
     book('no-hints', [{ collection: 'LibGen.rs fiction' }])
     expect(planBookManifests(catalog, inventory, 'book')).toEqual([chosen, alternate])
     expect(planBookManifests(catalog, inventory, 'book', 1)).toEqual([chosen])
@@ -64,9 +87,12 @@ describe('book manifest source planning', () => {
     const rs = release(1, 'shared.torrent', { url: `${ORIGIN}external/libgen_rs_fic/shared.torrent` })
     const li = release(2, 'shared.torrent', { url: `${ORIGIN}external/libgen_li_fic/shared.torrent` })
     const group = inventory.prepare('UPDATE releases SET group_name=? WHERE btih=?')
-    group.run('libgen_rs_fic', rs.btih); group.run('libgen_li_fic', li.btih)
-    const hints = [{ torrent_path: 'shared.torrent', collection: 'libgen_rs_fic', btih: rs.btih },
-      { torrent_path: 'shared.torrent', collection: 'libgen_li_fic', btih: li.btih }]
+    group.run('libgen_rs_fic', rs.btih)
+    group.run('libgen_li_fic', li.btih)
+    const hints = [
+      { torrent_path: 'shared.torrent', collection: 'libgen_rs_fic', btih: rs.btih },
+      { torrent_path: 'shared.torrent', collection: 'libgen_li_fic', btih: li.btih }
+    ]
     book('scoped', hints)
     recordBookManifestHints(catalog, JSON.stringify(hints))
     expect(planBookManifests(catalog, inventory, 'scoped')).toEqual([rs, li])
@@ -80,7 +106,10 @@ describe('book manifest source planning', () => {
 
   it('does not let large mappings exceed the small per-book cap', () => {
     const rows = Array.from({ length: 12 }, (_, i) => release(i, `release-${i}.torrent`))
-    book('book', rows.map(({ name }) => name))
+    book(
+      'book',
+      rows.map(({ name }) => name)
+    )
     expect(planBookManifests(catalog, inventory, 'book', 100)).toEqual(rows.slice(0, 8))
   })
 })

@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ACTIVITY_INTERVAL_MS, JobActivity } from '../../src/main/jobActivity'
 import type { ActivitySnapshot, JobProgress } from '../../src/shared/activity'
 
-const progress = (indexed: number): JobProgress => ({ kind: 'folder', value: { indexed, files: indexed * 2, skipped: 0, failed: 0, paused: false } })
+const progress = (indexed: number): JobProgress => ({
+  kind: 'folder',
+  value: { indexed, files: indexed * 2, skipped: 0, failed: 0, paused: false }
+})
 
 describe('job activity', () => {
   const snapshots: ActivitySnapshot[] = []
@@ -13,7 +16,10 @@ describe('job activity', () => {
     snapshots.length = 0
     activity = new JobActivity((value) => snapshots.push(value))
   })
-  afterEach(() => { activity.close(); vi.useRealTimers() })
+  afterEach(() => {
+    activity.close()
+    vi.useRealTimers()
+  })
 
   it('coalesces 15,000 updates into the latest snapshot and flushes completion', () => {
     const id = activity.start('Index files')
@@ -26,18 +32,32 @@ describe('job activity', () => {
     activity.progress(id, progress(15_001))
     activity.finish(id, 'complete')
     expect(snapshots).toHaveLength(3)
-    expect(snapshots[2]).toMatchObject({ current: null, recent: [{ id, state: 'complete', progress: progress(15_001) }] })
+    expect(snapshots[2]).toMatchObject({
+      current: null,
+      recent: [{ id, state: 'complete', progress: progress(15_001) }]
+    })
     vi.runAllTimers()
     expect(snapshots).toHaveLength(3)
   })
 
   it('uses the same budget for download progress while keeping queue revisions', () => {
     activity.setDownloads({ active: 1, queued: 2, revision: 1, transfers: [{ id: 'book', title: 'Book' }] })
-    for (let percent = 0; percent <= 100; percent++) activity.setDownloads({ active: 1, queued: 1, revision: 2, transfers: [{ id: 'book', title: 'Book', percent }] })
+    for (let percent = 0; percent <= 100; percent++)
+      activity.setDownloads({
+        active: 1,
+        queued: 1,
+        revision: 2,
+        transfers: [{ id: 'book', title: 'Book', percent }]
+      })
     expect(snapshots).toHaveLength(1)
     vi.advanceTimersByTime(ACTIVITY_INTERVAL_MS)
     expect(snapshots).toHaveLength(2)
-    expect(snapshots[1].downloads).toEqual({ active: 1, queued: 1, revision: 2, transfers: [{ id: 'book', title: 'Book', percent: 100 }] })
+    expect(snapshots[1].downloads).toEqual({
+      active: 1,
+      queued: 1,
+      revision: 2,
+      transfers: [{ id: 'book', title: 'Book', percent: 100 }]
+    })
   })
 
   it('keeps one database job active and ignores stale or duplicate pauses', async () => {
@@ -58,8 +78,35 @@ describe('job activity', () => {
     expect(snapshots.at(-1)?.recent[0]).toMatchObject({ id: second, state: 'paused', canPause: false })
   })
 
+  it('ignores progress, results and pause failures of a job that already ended', async () => {
+    const first = activity.start('First')
+    activity.finish(first, 'complete')
+    let failPause: (error: Error) => void = () => undefined
+    const second = activity.start(
+      'Second',
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          failPause = reject
+        })
+    )
+    activity.progress(first, progress(1))
+    activity.finish(first, 'failed', 'late')
+    expect(activity.snapshot().current).toMatchObject({ id: second, state: 'running' })
+    expect(activity.snapshot().current?.progress).toBeUndefined()
+    expect(activity.snapshot().recent).toMatchObject([{ id: first, state: 'complete' }])
+    const pausing = activity.pause(second)
+    activity.finish(second, 'complete')
+    const third = activity.start('Third')
+    failPause(new Error('too late'))
+    await expect(pausing).rejects.toThrow('too late')
+    expect(activity.snapshot().current).toMatchObject({ id: third, state: 'running' })
+    expect(activity.snapshot().recent[0]).toMatchObject({ id: second, state: 'complete' })
+  })
+
   it('bounds history and preserves the paused action after a pause failure', async () => {
-    const id = activity.start('Import', () => { throw new Error('Try again') })
+    const id = activity.start('Import', () => {
+      throw new Error('Try again')
+    })
     await expect(activity.pause(id)).rejects.toThrow('Try again')
     expect(activity.snapshot().current?.state).toBe('running')
     activity.finish(id, 'failed', 'Could not import')

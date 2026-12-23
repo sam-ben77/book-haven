@@ -13,8 +13,14 @@ const SKIPPABLE_LAST = 0x184d2a5f
 // frame when both share one input chunk. Validate boundaries and stream one frame at a time.
 async function* zstdFrames(file: SourceInputFile, signal: AbortSignal): AsyncGenerator<Buffer> {
   const buffer = Buffer.allocUnsafe(CHUNK)
-  let start = 0, end = 0, offset = 0, frames = 0, blocks = 0
-  const fail = (): never => { throw new Error('Invalid or truncated Zstandard metadata input.') }
+  let start = 0,
+    end = 0,
+    offset = 0,
+    frames = 0,
+    blocks = 0
+  const fail = (): never => {
+    throw new Error('Invalid or truncated Zstandard metadata input.')
+  }
   const ensure = async (length: number): Promise<number> => {
     if (offset + length > file.size) fail()
     if (offset + length > end) {
@@ -70,13 +76,19 @@ async function* zstdFrames(file: SourceInputFile, signal: AbortSignal): AsyncGen
 export async function* readSourceJsonl(file: SourceInputFile, signal: AbortSignal): AsyncGenerator<unknown> {
   const path = file.path.toLowerCase()
   const zstd = path.endsWith('.zst')
-  if (!zstd && !path.endsWith('.gz') && !path.endsWith('.jsonl')) throw new Error('Select a .jsonl, .jsonl.gz or .jsonl.zst metadata file.')
+  if (!zstd && !path.endsWith('.gz') && !path.endsWith('.jsonl'))
+    throw new Error('Select a .jsonl, .jsonl.gz or .jsonl.zst metadata file.')
   const chunks = zstd ? zstdFrames(file, signal) : sourceFileChunks(file, signal)
   const input = Readable.from(chunks, { objectMode: false, highWaterMark: CHUNK })
-  const decoderStream = zstd ? createZstdDecompress({ chunkSize: CHUNK, params: { [constants.ZSTD_d_windowLogMax]: 27 } })
-    : path.endsWith('.gz') ? createGunzip({ chunkSize: CHUNK }) : undefined
+  const decoderStream = zstd
+    ? createZstdDecompress({ chunkSize: CHUNK, params: { [constants.ZSTD_d_windowLogMax]: 27 } })
+    : path.endsWith('.gz')
+      ? createGunzip({ chunkSize: CHUNK })
+      : undefined
   const stream = new PassThrough({ highWaterMark: CHUNK })
-  const done = decoderStream ? pipeline(input, decoderStream, stream, { signal }) : pipeline(input, stream, { signal })
+  const done = decoderStream
+    ? pipeline(input, decoderStream, stream, { signal })
+    : pipeline(input, stream, { signal })
   void done.catch(() => undefined) // Iteration receives the pipeline error; also settle it on early return.
   const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
   let line = 0
@@ -88,10 +100,11 @@ export async function* readSourceJsonl(file: SourceInputFile, signal: AbortSigna
       let text = decoder.decode(bytes)
       if (line === 1 && text.startsWith('\uFEFF')) text = text.slice(1)
       return text.trim() ? { value: JSON.parse(text) } : undefined
-    } catch (error) { throw new Error(`Invalid JSON or UTF-8 at source line ${line}.`, { cause: error }) }
+    } catch (error) {
+      throw new Error(`Invalid JSON or UTF-8 at source line ${line}.`, { cause: error })
+    }
   }
   const reserve = (size: number): void => {
-    if (size > MAX_RECORD) throw new Error(`Source line ${line + 1} exceeds 8 MiB.`)
     if (size > carry.length) {
       const next = Buffer.allocUnsafe(Math.max(size, Math.min(carry.length * 2, MAX_RECORD)))
       carry.copy(next, 0, 0, used)
@@ -105,8 +118,8 @@ export async function* readSourceJsonl(file: SourceInputFile, signal: AbortSigna
         const lf = chunk.indexOf(10, offset)
         const end = lf < 0 ? chunk.length : lf
         const part = chunk.subarray(offset, end)
+        if (used + part.length > MAX_RECORD) throw new Error(`Source line ${line + 1} exceeds 8 MiB.`)
         if (!used && lf >= 0) {
-          if (part.length > MAX_RECORD) throw new Error(`Source line ${line + 1} exceeds 8 MiB.`)
           const record = parse(part)
           if (record) yield record.value
         } else {
@@ -128,5 +141,8 @@ export async function* readSourceJsonl(file: SourceInputFile, signal: AbortSigna
     }
     await done
     signal.throwIfAborted()
-  } finally { stream.destroy(); await done.catch(() => undefined) }
+  } finally {
+    stream.destroy()
+    await done.catch(() => undefined)
+  }
 }
