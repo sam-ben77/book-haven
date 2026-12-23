@@ -22,8 +22,19 @@ const buttonVariants = cva(
   }
 )
 
-function Button({ className, variant, size, ...props }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>): React.JSX.Element {
-  return <ButtonPrimitive data-slot="button" className={cn(buttonVariants({ variant, size, className }))} {...props} />
+function Button({
+  className,
+  variant,
+  size,
+  ...props
+}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>): React.JSX.Element {
+  return (
+    <ButtonPrimitive
+      data-slot="button"
+      className={cn(buttonVariants({ variant, size, className }))}
+      {...props}
+    />
+  )
 }
 
 export { Button, buttonVariants }

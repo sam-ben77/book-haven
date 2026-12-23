@@ -1,15 +1,33 @@
 import type Database from 'better-sqlite3'
 import { normalizePaths } from './catalogSources'
-import { lookupManifestArchive, lookupManifestMd5, lookupManifestPath, lookupManifestReleaseMd5, lookupUniqueManifestBasename, type ArchiveMatch, type ManifestMatch } from './manifestIndex'
+import {
+  lookupManifestArchive,
+  lookupManifestMd5,
+  lookupManifestPath,
+  lookupManifestReleaseMd5,
+  lookupUniqueManifestBasename,
+  type ArchiveMatch,
+  type ManifestMatch
+} from './manifestIndex'
 import { getZlib3FileMapping } from './zlib3Mapping'
 import { createReleaseLookup } from './releaseLookup'
 import { bookArchiveFormat } from './bookArchiveFormat'
 
 function safePath(value: unknown): value is string {
-  return typeof value === 'string' && value.length <= 1024 && value.length > 0 && !/[:\\\x00-\x1f\x7f]/u.test(value) && value.split('/').every((part) => part && part !== '.' && part !== '..')
+  return (
+    typeof value === 'string' &&
+    value.length <= 1024 &&
+    value.length > 0 &&
+    !/[:\\\x00-\x1f\x7f]/u.test(value) &&
+    value.split('/').every((part) => part && part !== '.' && part !== '..')
+  )
 }
 
-function mappedFiles(inventory: Database.Database, paths: ReturnType<typeof normalizePaths>, md5: string): (ManifestMatch | ArchiveMatch)[] {
+function mappedFiles(
+  inventory: Database.Database,
+  paths: ReturnType<typeof normalizePaths>,
+  md5: string
+): (ManifestMatch | ArchiveMatch)[] {
   const matches = new Map<string, ManifestMatch | ArchiveMatch>()
   const lookup = createReleaseLookup(inventory)
   for (const hint of paths) {
@@ -17,15 +35,25 @@ function mappedFiles(inventory: Database.Database, paths: ReturnType<typeof norm
     const release = lookup(hint)
     if (!release) continue
     if (path === undefined && member === undefined) {
-      for (const match of lookupManifestReleaseMd5(inventory, release.btih, md5)) matches.set(`${match.btih}:${match.index}`, match)
+      for (const match of lookupManifestReleaseMd5(inventory, release.btih, md5))
+        matches.set(`${match.btih}:${match.index}`, match)
     } else if (typeof path === 'string' && member === undefined && safePath(path.replace(/^\.\//, ''))) {
       const normalized = path.replace(/^\.\//, '')
-      for (const match of lookupManifestPath(inventory, release.btih, normalized, !normalized.includes('/'))) {
+      for (const match of lookupManifestPath(
+        inventory,
+        release.btih,
+        normalized,
+        !normalized.includes('/')
+      )) {
         if (!match.md5 || match.md5 === md5) matches.set(`${match.btih}:${match.index}`, match)
       }
     } else if (safePath(path) && bookArchiveFormat(path) && safePath(member)) {
       for (const match of lookupManifestArchive(inventory, release.btih, path)) {
-        matches.set(JSON.stringify([match.btih, match.index, member]), { ...match, archivePath: path, member })
+        matches.set(JSON.stringify([match.btih, match.index, member]), {
+          ...match,
+          archivePath: path,
+          member
+        })
       }
     }
   }
@@ -39,8 +67,13 @@ export interface BookResolution {
   ambiguous: boolean
 }
 
-export function resolveBookCandidates(catalog: Database.Database, inventory: Database.Database, bookId: string): BookResolution {
-  const book = catalog.prepare('SELECT id, paths FROM books WHERE id = ?').get(bookId) as { id: string; paths: string } | undefined
+export function resolveBookCandidates(
+  catalog: Database.Database,
+  inventory: Database.Database,
+  bookId: string
+): BookResolution {
+  const book = catalog.prepare('SELECT id, paths FROM books WHERE id = ?').get(bookId) as
+    { id: string; paths: string } | undefined
   if (!book) return { candidates: [], ambiguous: false }
   const zlib = getZlib3FileMapping(catalog, book.id)
   if (zlib) {
@@ -51,7 +84,11 @@ export function resolveBookCandidates(catalog: Database.Database, inventory: Dat
   if (!md5) return { candidates: [], ambiguous: false }
   if (book.paths.length > 1024 * 1024) return { candidates: [], ambiguous: false }
   let raw: unknown
-  try { raw = JSON.parse(book.paths || '[]') } catch { return { candidates: [], ambiguous: false } }
+  try {
+    raw = JSON.parse(book.paths || '[]')
+  } catch {
+    return { candidates: [], ambiguous: false }
+  }
   if (typeof raw === 'string') raw = [raw]
   if (!Array.isArray(raw) || raw.length > 128) return { candidates: [], ambiguous: false }
   const hints = normalizePaths(raw)

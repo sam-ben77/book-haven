@@ -9,24 +9,38 @@ export interface StarterInput {
 }
 
 const GUTENBERG: StarterInput = Object.freeze({
-  id: 'gutenberg', name: 'pg_catalog.csv.gz', collection: 'Project Gutenberg', kind: 'gutenberg-csv',
+  id: 'gutenberg',
+  name: 'pg_catalog.csv.gz',
+  collection: 'Project Gutenberg',
+  kind: 'gutenberg-csv',
   url: 'https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv.gz'
 })
 
-function parquetInputs(kind: 'zlibrary-parquet' | 'zlib3-parquet', dataset: string, revision: string, pins: readonly (readonly [string, string])[]): StarterInput[] {
+function parquetInputs(
+  kind: 'zlibrary-parquet' | 'zlib3-parquet',
+  dataset: string,
+  revision: string,
+  pins: readonly (readonly [string, string])[]
+): StarterInput[] {
   return pins.map(([suffix, sha256], index) => {
     const ordinal = String(index).padStart(2, '0')
     const name = `train-000${ordinal}-of-${String(pins.length).padStart(5, '0')}-${suffix}.parquet`
     const zlib3 = kind === 'zlib3-parquet'
-    return Object.freeze({ id: `${zlib3 ? 'zlib3' : 'zlibrary'}-${ordinal}`, name,
-      collection: zlib3 ? 'Z-Library 3' : 'Z-Library', kind, sha256,
-      url: `https://huggingface.co/datasets/P1ayer-1/${dataset}/resolve/${revision}/data/${name}` })
+    return Object.freeze({
+      id: `${zlib3 ? 'zlib3' : 'zlibrary'}-${ordinal}`,
+      name,
+      collection: zlib3 ? 'Z-Library 3' : 'Z-Library',
+      kind,
+      sha256,
+      url: `https://huggingface.co/datasets/P1ayer-1/${dataset}/resolve/${revision}/data/${name}`
+    })
   })
 }
 
 // Swarmholler source.json: exact revision and per-file LFS SHA-256, not a moving branch.
-export const STARTER_INPUTS: readonly StarterInput[] = Object.freeze([GUTENBERG, ...parquetInputs(
-  'zlibrary-parquet', 'annas-archive-index', 'fee9c9df9b41f0a2f3730a6863f3ce3ffd24bc46', [
+export const STARTER_INPUTS: readonly StarterInput[] = Object.freeze([
+  GUTENBERG,
+  ...parquetInputs('zlibrary-parquet', 'annas-archive-index', 'fee9c9df9b41f0a2f3730a6863f3ce3ffd24bc46', [
     ['0de08d15f83d5a95', 'b3005a74ca30e2ca6dc5a8ddc8a275db340f3877271672ae752555b9d8f08f15'],
     ['c5b87dfcfaaca263', '086083645d2dee61e9ca8e069de6f5dfa854a96b63417a60e72a0f5d8e339907'],
     ['b0dd6be7e63187a1', '4d8dc8fdd98d0b065eed786c2756873b652a8383a62fbb76805f113276ecc7a0'],
@@ -49,14 +63,15 @@ export const STARTER_INPUTS: readonly StarterInput[] = Object.freeze([GUTENBERG,
 ])
 
 // Optional, separate profile from zlib3_source.json; not the raw AA release.
-export const ZLIB3_INPUTS: readonly StarterInput[] = Object.freeze(parquetInputs(
-  'zlib3-parquet', 'annas-zlib3-index', '5ce4ab3cf5a57eb48b954f9e8c408ab8e4c764ba', [
+export const ZLIB3_INPUTS: readonly StarterInput[] = Object.freeze(
+  parquetInputs('zlib3-parquet', 'annas-zlib3-index', '5ce4ab3cf5a57eb48b954f9e8c408ab8e4c764ba', [
     ['421d14d609b06e30', 'c06f449014008b8a340e2867d410cca603600bed7b0789faf086e4d5f91ec062'],
     ['33b56dc710868fcc', '0a10340de0523a670668108181b37c1bbd6fdfe3d6b72e0ca778b30f0cdb885a'],
     ['8801c913706c9de7', '03f8fb4e2130d081025c1b0678a43e16fd496f590f336481694ccfe3ccd16e1b'],
     ['11a7abbf65bdb652', '6eddb91d0a0133654434d69824e74344dabdba8de43cdc459744e1612a8e8735'],
     ['9f57636ca249d4d4', 'd4ee2a61f1d75b2ebd758638f6162089b4cabf8d258be21b92df22fd3345ef7e']
-  ]))
+  ])
+)
 
 const byId = new Map([...STARTER_INPUTS, ...ZLIB3_INPUTS].map((input) => [input.id, input]))
 export function starterInput(id: string): StarterInput {

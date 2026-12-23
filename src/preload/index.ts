@@ -68,7 +68,8 @@ const activity: ActivityApi = {
   snapshot: () => ipcRenderer.invoke('activity:snapshot'),
   pause: (id) => ipcRenderer.invoke('activity:pause', id),
   onChange: (callback) => {
-    const listener = (_event: Electron.IpcRendererEvent, snapshot: ActivitySnapshot): void => callback(snapshot)
+    const listener = (_event: Electron.IpcRendererEvent, snapshot: ActivitySnapshot): void =>
+      callback(snapshot)
     ipcRenderer.on('activity:change', listener)
     return () => ipcRenderer.removeListener('activity:change', listener)
   }

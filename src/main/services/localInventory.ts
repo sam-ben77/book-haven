@@ -38,7 +38,8 @@ export async function generateLocalInventory(
     signal.throwIfAborted()
     if (++entries > MAX_DIRECTORY_ENTRIES) throw new Error('The selected folder contains too many entries.')
     if (/\.torrent$/i.test(entry.name)) {
-      if (names.length >= MAX_MANIFESTS) throw new Error('Select a folder of at most 20,000 torrent manifests.')
+      if (names.length >= MAX_MANIFESTS)
+        throw new Error('Select a folder of at most 20,000 torrent manifests.')
       names.push(entry.name)
     }
   }
@@ -46,7 +47,11 @@ export async function generateLocalInventory(
   const rows: InventoryRecord[] = []
   const seen = new Set<string>()
   const report = (scanned: number): void => {
-    try { onProgress?.(scanned, names.length) } catch { /* Observer only. */ }
+    try {
+      onProgress?.(scanned, names.length)
+    } catch {
+      /* Observer only. */
+    }
     signal.throwIfAborted()
   }
   report(0)
@@ -62,14 +67,24 @@ export async function generateLocalInventory(
         const { btih, name: root, files } = inspectLocalManifest(bytes)
         const namedHash = /^([a-f0-9]{40})\.torrent$/i.exec(name)?.[1]
         const displayName = /\.torrent$/i.test(root) ? root : `${root}.torrent`
-        if ((!namedHash || btih === namedHash.toLowerCase()) && !seen.has(btih) && root.trim() && displayName.length <= 1024) {
+        if (
+          (!namedHash || btih === namedHash.toLowerCase()) &&
+          !seen.has(btih) &&
+          root.trim() &&
+          displayName.length <= 1024
+        ) {
           row = {
-            btih, display_name: displayName, group_name: 'local', is_metadata: false,
+            btih,
+            display_name: displayName,
+            group_name: 'local',
+            is_metadata: false,
             data_size: files.reduce((size, file) => size + file.size, 0)
           }
         }
       }
-    } catch { signal.throwIfAborted() /* Ignore unreadable, changing or malformed manifest entries. */ }
+    } catch {
+      signal.throwIfAborted() /* Ignore unreadable, changing or malformed manifest entries. */
+    }
     if (row) {
       byteLength += Buffer.byteLength(JSON.stringify(row)) + Number(rows.length > 0)
       if (byteLength > MAX_INVENTORY_BYTES) throw new Error('Generated inventory exceeds 64 MiB limit.')
@@ -91,13 +106,17 @@ export async function generateLocalInventory(
   try {
     const temporary = join(stage, 'inventory')
     await writeFile(temporary, JSON.stringify(rows), { flag: 'wx', mode: 0o600, signal })
-    const existing = await lstat(path).catch((error: NodeJS.ErrnoException) => { if (error.code !== 'ENOENT') throw error })
+    const existing = await lstat(path).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error
+    })
     if (existing && !existing.isFile()) throw new Error('The local inventory cache is not a regular file.')
     signal.throwIfAborted()
     await rename(temporary, path)
   } catch (error) {
     signal.throwIfAborted()
     throw error
-  } finally { await rm(stage, { recursive: true, force: true, maxRetries: 2 }) }
+  } finally {
+    await rm(stage, { recursive: true, force: true, maxRetries: 2 })
+  }
   return { path, count: rows.length, skipped: names.length - rows.length, manifests }
 }

@@ -11,9 +11,15 @@ exports.default = async ({ arch, electronPlatformName, packager }) => {
   const executable = process.platform === 'win32' ? 'aria2c.exe' : 'aria2c'
   try {
     await access(join(bundle, executable), X_OK)
-    await Promise.all(['COPYING', 'SOURCES.txt', 'build-aria2.sh', 'aria2-1.37.0.tar.xz'].map((file) => access(join(bundle, file))))
+    await Promise.all(
+      ['COPYING', 'SOURCES.txt', 'build-aria2.sh', 'aria2-1.37.0.tar.xz'].map((file) =>
+        access(join(bundle, file))
+      )
+    )
     if (process.platform === 'linux') await access(join(bundle, 'openssl-3.5.10.tar.gz'))
   } catch {
-    throw new Error(`The aria2 bundle for ${process.platform}-${process.arch} is missing or incomplete. Run scripts/build-aria2.sh before packaging.`)
+    throw new Error(
+      `The aria2 bundle for ${process.platform}-${process.arch} is missing or incomplete. Run scripts/build-aria2.sh before packaging.`
+    )
   }
 }

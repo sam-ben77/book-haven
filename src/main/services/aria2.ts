@@ -21,7 +21,8 @@ export function aria2Executable(): string {
 
 export function aria2StartupError(error: NodeJS.ErrnoException): string {
   if (bundledDirectory) return 'Could not start the built-in download engine. Try reinstalling Book Haven.'
-  if (error.code === 'ENOENT') return 'Install aria2c and make it available on PATH for this development build.'
+  if (error.code === 'ENOENT')
+    return 'Install aria2c and make it available on PATH for this development build.'
   return 'Could not run aria2c.'
 }
 

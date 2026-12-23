@@ -42,7 +42,10 @@ export interface SetupProgress {
   inventoryRecords?: { completed: number; total?: number }
 }
 
-export interface SetupShardId { btih: string; index: number }
+export interface SetupShardId {
+  btih: string
+  index: number
+}
 export interface SetupBuildResult {
   completed: number
   skipped: number
@@ -54,14 +57,28 @@ export const sourceFormats = {
   'zlib3-parquet': 'Z-Library 3 projected Parquet',
   'duxiu-unified': 'DuXiu from unified AA records',
   'ia-metadata': 'Internet Archive texts metadata JSONL',
-  'hathifiles': 'HathiFiles records as JSONL'
+  hathifiles: 'HathiFiles records as JSONL'
 } as const
 export type SourceFormat = keyof typeof sourceFormats
 
-export interface ManifestSyncResult { indexed: number; failed: number; paused: boolean; discoveryPending: boolean }
-export interface LocalInventoryResult { count: number; skipped: number; indexed: number; failed: number; paused: boolean }
+export interface ManifestSyncResult {
+  indexed: number
+  failed: number
+  paused: boolean
+  discoveryPending: boolean
+}
+export interface LocalInventoryResult {
+  count: number
+  skipped: number
+  indexed: number
+  failed: number
+  paused: boolean
+}
 export type SetupProfile = 'starter' | 'zlibrary3'
-export interface StarterResult extends SetupBuildResult { manifests?: ManifestSyncResult; manifestError?: boolean }
+export interface StarterResult extends SetupBuildResult {
+  manifests?: ManifestSyncResult
+  manifestError?: boolean
+}
 
 export interface DatabaseSetupApi {
   overview(): Promise<SetupOverview>

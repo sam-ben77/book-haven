@@ -19,7 +19,9 @@ beforeEach(async () => {
   cache = join(root, 'cache')
   await mkdir(source)
 })
-afterEach(async () => { await rm(root, { recursive: true, force: true, maxRetries: 2 }) })
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true, maxRetries: 2 })
+})
 
 describe('local inventory generation', () => {
   it('derives identity from a valid v1 manifest, deduplicates hashes, and skips invalid .torrent entries', async () => {
@@ -33,30 +35,50 @@ describe('local inventory generation', () => {
     await writeFile(join(source, 'directory.torrent', 'nested.torrent'), MANIFEST)
     const progress = vi.fn()
     const result = await generateLocalInventory(source, cache, new AbortController().signal, progress)
-    expect(result).toEqual({ path: join(cache, 'torrents.local.json'), count: 1, skipped: 4, manifests: [{ btih: HASH, path: manifest }] })
-    expect(progress.mock.calls).toEqual([[0, 5], [1, 5], [2, 5], [3, 5], [4, 5], [5, 5]])
+    expect(result).toEqual({
+      path: join(cache, 'torrents.local.json'),
+      count: 1,
+      skipped: 4,
+      manifests: [{ btih: HASH, path: manifest }]
+    })
+    expect(progress.mock.calls).toEqual([
+      [0, 5],
+      [1, 5],
+      [2, 5],
+      [3, 5],
+      [4, 5],
+      [5, 5]
+    ])
     expect(await readdir(cache)).toEqual(['torrents.local.json'])
     const db = openInventory(':memory:')
     try {
       expect(importInventory(db, result.path, { merge: true })).toBe(1)
-      expect(searchInventory(db, ROOT_NAME)).toEqual([{ btih: HASH, name: `${ROOT_NAME}.torrent`, group: 'local', isMetadata: false, dataSize: 3 }])
+      expect(searchInventory(db, ROOT_NAME)).toEqual([
+        { btih: HASH, name: `${ROOT_NAME}.torrent`, group: 'local', isMetadata: false, dataSize: 3 }
+      ])
       expect(db.prepare('SELECT url FROM release_sources').get()).toEqual({ url: null })
-    } finally { db.close() }
+    } finally {
+      db.close()
+    }
   })
 
   it('does not publish a cache when paused during scanning', async () => {
     await writeFile(join(source, 'a.torrent'), MANIFEST)
     const caller = new AbortController()
     const pause = new Error('pause')
-    await expect(generateLocalInventory(source, cache, caller.signal, (scanned) => {
-      if (scanned === 1) caller.abort(pause)
-    })).rejects.toBe(pause)
+    await expect(
+      generateLocalInventory(source, cache, caller.signal, (scanned) => {
+        if (scanned === 1) caller.abort(pause)
+      })
+    ).rejects.toBe(pause)
     expect(await readdir(root)).toEqual(['selected'])
   })
 
   it('does not publish an empty inventory', async () => {
     await writeFile(join(source, 'invalid.torrent'), 'bad manifest')
-    await expect(generateLocalInventory(source, cache, new AbortController().signal)).rejects.toThrow(/no valid v1/i)
+    await expect(generateLocalInventory(source, cache, new AbortController().signal)).rejects.toThrow(
+      /no valid v1/i
+    )
     expect(await readdir(root)).toEqual(['selected'])
   })
 })

@@ -18,8 +18,15 @@ export async function findPackagedExecutable(output) {
   for (const entry of await readdir(output, { withFileTypes: true })) {
     if (!entry.isDirectory() || !suffixes[process.platform]?.test(entry.name)) continue
     const filename = resolve(output, entry.name, filenames[process.platform])
-    if (await access(filename).then(() => true, () => false)) candidates.push(filename)
+    if (
+      await access(filename).then(
+        () => true,
+        () => false
+      )
+    )
+      candidates.push(filename)
   }
-  if (candidates.length !== 1) throw new Error(`Expected one packaged executable in ${output}/. Pass its path explicitly.`)
+  if (candidates.length !== 1)
+    throw new Error(`Expected one packaged executable in ${output}/. Pass its path explicitly.`)
   return candidates[0]
 }

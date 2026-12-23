@@ -14,7 +14,11 @@ export class JobActivity {
   constructor(private readonly publish: (snapshot: ActivitySnapshot) => void) {}
 
   snapshot(): ActivitySnapshot {
-    return { current: this.running ? { ...this.running.job } : null, recent: this.recent, downloads: this.downloads }
+    return {
+      current: this.running ? { ...this.running.job } : null,
+      recent: this.recent,
+      downloads: this.downloads
+    }
   }
 
   start(title: string, pause?: () => void | Promise<void>): number {
@@ -33,7 +37,10 @@ export class JobActivity {
 
   finish(id: number, state: Exclude<JobState, 'running' | 'pausing'>, message?: string): void {
     if (this.running?.job.id !== id) return
-    this.recent = [{ ...this.running.job, state, canPause: false, message, finishedAt: Date.now() }, ...this.recent].slice(0, 12)
+    this.recent = [
+      { ...this.running.job, state, canPause: false, message, finishedAt: Date.now() },
+      ...this.recent
+    ].slice(0, 12)
     this.running = null
     this.flush()
   }
@@ -43,9 +50,13 @@ export class JobActivity {
     if (!running || running.job.id !== id || !running.pause || running.job.state === 'pausing') return
     running.job.state = 'pausing'
     this.flush()
-    try { await running.pause() }
-    catch (error) {
-      if (this.running === running) { running.job.state = 'running'; this.flush() }
+    try {
+      await running.pause()
+    } catch (error) {
+      if (this.running === running) {
+        running.job.state = 'running'
+        this.flush()
+      }
       throw error
     }
   }
@@ -55,7 +66,9 @@ export class JobActivity {
     this.schedule()
   }
 
-  close(): void { clearTimeout(this.timer) }
+  close(): void {
+    clearTimeout(this.timer)
+  }
 
   private schedule(): void {
     const wait = ACTIVITY_INTERVAL_MS - (performance.now() - this.lastPublished)
