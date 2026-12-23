@@ -187,9 +187,9 @@ describe('guided setup', () => {
 describe('step-by-step pipeline', () => {
   it('shows a notice in the open section and otherwise in the guided one', async () => {
     const { api } = await show({}, true)
-    api.databaseSetup.fetchInventory.mockResolvedValue({ count: 9 })
+    api.databaseSetup.fetchInventory.mockResolvedValue({ count: 9, source: 'live' })
     await click(button('Download inventory'))
-    const message = 'Added 9 entries to the download list.'
+    const message = '9 entries in the download list.'
     expect(statuses(manual())).toEqual([message])
     expect(statuses(guided())).toEqual(['Idle'])
     await toggleAdvanced()
@@ -226,6 +226,23 @@ describe('step-by-step pipeline', () => {
     expect(statuses(manual())).toEqual([
       'Added download information from 5 torrent files. 0 could not be checked.'
     ])
+  })
+
+  it('shows the inventory fallback and retry guidance when manifest sync cools down', async () => {
+    const { api } = await show({}, true)
+    api.databaseSetup.syncBookManifests.mockResolvedValue({
+      indexed: 0,
+      failed: 1,
+      paused: true,
+      discoveryPending: true,
+      inventorySource: 'bundled',
+      rateLimitedUntil: Date.now() + 60_000
+    })
+    await click(button('Sync catalog torrent manifests'))
+    const [message] = statuses(manual())
+    expect(message).toContain('using the verified inventory included with Book Haven')
+    expect(message).toContain('rate limiting requests')
+    expect(message).not.toContain('Run this again to check more files.')
   })
 
   it.each(['Download inventory', 'Prepare metadata sources', 'Sync catalog torrent manifests'])(
@@ -272,7 +289,7 @@ describe('metadata file selection', () => {
     await click(importButton())
     expect(statuses(manual())).toEqual([])
     expect(box('part-0').checked).toBe(true)
-    api.databaseSetup.fetchInventory.mockResolvedValue({ count: 1 })
+    api.databaseSetup.fetchInventory.mockResolvedValue({ count: 1, source: 'bundled' })
     await click(button('Download inventory'))
     expect(box('part-0').checked).toBe(false)
   })

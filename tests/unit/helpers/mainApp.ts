@@ -86,6 +86,7 @@ export async function startApp({ packaged = false, primary = true, devUrl }: Sta
     quit: vi.fn(),
     whenReady: () => Promise.resolve(),
     getPath: vi.fn(() => userData),
+    getAppPath: () => resolve('.'),
     on: (name: string, listener: Listener) => appListeners.set(name, listener)
   }
   const dialog = {

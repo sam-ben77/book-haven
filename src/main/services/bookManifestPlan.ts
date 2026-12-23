@@ -122,6 +122,15 @@ export function catalogManifestScanPending(catalog: Database.Database): boolean 
   )
 }
 
+/** Rewind only the hint cursor when a batch stops early. Backfilled books stay recorded. */
+export function checkpointManifestScan(catalog: Database.Database): () => void {
+  initializeHints(catalog)
+  const { hint_row } = scanState(catalog)
+  return () => {
+    catalog.prepare('UPDATE book_manifest_scan_v2 SET hint_row = ? WHERE id = 1').run(hint_row)
+  }
+}
+
 /** Explicit batch sync: incremental bounded backfill and exact, deduplicated release hints only. */
 export function planCatalogManifests(
   catalog: Database.Database,

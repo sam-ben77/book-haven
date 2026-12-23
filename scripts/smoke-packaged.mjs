@@ -1,6 +1,7 @@
 import { _electron as electron } from '@playwright/test'
 import { DuckDBInstance } from '@duckdb/node-api'
-import { access, mkdtemp, rm } from 'node:fs/promises'
+import { access, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -17,6 +18,14 @@ const resources =
   process.platform === 'darwin'
     ? join(dirname(executablePath), '..', 'Resources')
     : join(dirname(executablePath), 'resources')
+const inventoryBytes = await readFile(join(resources, 'torrents.json'))
+const expectedInventory = createHash('sha256')
+  .update(await readFile('torrents.json'))
+  .digest('hex')
+if (createHash('sha256').update(inventoryBytes).digest('hex') !== expectedInventory) {
+  throw new Error('The packaged inventory does not match the repository snapshot.')
+}
+const inventoryCount = JSON.parse(inventoryBytes).length
 const aria2 = join(resources, 'aria2')
 const downloadEngine = join(aria2, process.platform === 'win32' ? 'aria2c.exe' : 'aria2c')
 await Promise.all(
@@ -70,8 +79,18 @@ try {
   )
   if (result.total !== 1 || result.books[0]?.id !== 'zlib3:99')
     throw new Error('The packaged application did not find the imported book.')
+  // Check the packaged resource without depending on external network access.
+  await app.evaluate(
+    ({ dialog }, path) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })
+    },
+    join(resources, 'torrents.json')
+  )
+  const inventory = await window.evaluate(() => globalThis.inventory.chooseAndImport())
+  if (inventory?.count !== inventoryCount) throw new Error('The packaged inventory could not be imported.')
+  console.log(`Packaged inventory loaded: ${inventory.count} releases.`)
   console.log(
-    'Packaged smoke passed: Electron, SQLite, DuckDB Parquet search, and the built-in aria2 downloader.'
+    'Packaged smoke passed: Electron, SQLite, DuckDB Parquet search, inventory and the built-in aria2 downloader.'
   )
 } finally {
   await app?.close()

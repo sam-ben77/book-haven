@@ -90,7 +90,8 @@ beforeEach(() => {
       concurrency: 2
     },
     defaultDownloadDirectory: join(directory, 'books'),
-    bundledAria2Directory: '/bundled'
+    bundledAria2Directory: '/bundled',
+    bundledInventoryPath: join(directory, 'bundled-inventory.json')
   }
   service = createWorkService(options, (snapshot) => snapshots.push(snapshot))
   open = true
@@ -145,6 +146,7 @@ describe('databases and simple calls', () => {
     expect(service.inventoryCount()).toBe(0)
     expect(service.catalogCollections()).toEqual([])
     expect(setBundledAria2Directory).toHaveBeenCalledWith('/bundled')
+    expect(fakes.setupDependencies).toMatchObject({ bundledInventoryPath: options.bundledInventoryPath })
     expect(fakes.queue).toMatchObject({
       databasePath: join(directory, 'downloads.db'),
       directory: options.defaultDownloadDirectory
@@ -267,6 +269,22 @@ describe('setup jobs', () => {
     finish({ paused: true })
     await job
     expect(latest().recent).toMatchObject([{ id, state: 'paused' }])
+  })
+
+  it('records a manifest cooldown as paused with advice', async () => {
+    const result = {
+      indexed: 0,
+      failed: 1,
+      paused: true,
+      discoveryPending: true,
+      rateLimitedUntil: Date.now() + 60_000
+    }
+    fakes.setup.syncBookManifests.mockResolvedValueOnce(result)
+    await expect(service.setupBookManifests()).resolves.toEqual(result)
+    expect(latest().recent[0]).toMatchObject({
+      state: 'paused',
+      message: expect.stringContaining('rate limiting')
+    })
   })
 
   it('ignores setup progress while another kind of job runs', async () => {

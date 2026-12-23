@@ -50,7 +50,8 @@ void app.whenReady().then(() => {
     {
       settings: initialSettings,
       defaultDownloadDirectory: join(userData, 'books'),
-      bundledAria2Directory: app.isPackaged ? join(process.resourcesPath, 'aria2') : undefined
+      bundledAria2Directory: app.isPackaged ? join(process.resourcesPath, 'aria2') : undefined,
+      bundledInventoryPath: join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'torrents.json')
     },
     (snapshot) => {
       for (const window of BrowserWindow.getAllWindows()) {
@@ -212,7 +213,7 @@ void app.whenReady().then(() => {
       !(await confirmSetup(
         event,
         'Download the current torrent inventory?',
-        'Book Haven tries the live public inventory over HTTPS, then a pinned archived copy if needed. It refreshes remote release entries and keeps releases generated only from local manifests. Your catalog and library are not deleted.',
+        'Book Haven tries the live public inventory over HTTPS. If it is unavailable, Book Haven keeps your existing list or uses a verified fallback, including the bundled snapshot. Locally generated releases are kept. Your catalog and library are not deleted.',
         'Download inventory'
       ))
     )

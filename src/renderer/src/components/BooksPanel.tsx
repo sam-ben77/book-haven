@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { bookLanguages } from '@shared/bookLanguages'
 import { gutenbergNumber } from '@shared/gutenberg'
+import { manifestCooldownNotice } from '@/lib/setupNotices'
 import {
   BOOK_PAGE_SIZE,
   BOOK_SELECTION_LIMIT,
@@ -160,7 +161,10 @@ export function BooksPanel({
       if (findMissing) {
         const found = await window.databaseSetup.syncBookManifests(bookId)
         if (!found) return
-        if (!found.indexed)
+        if (found.rateLimitedUntil !== undefined) setNotice(manifestCooldownNotice(found.rateLimitedUntil))
+        else if (found.inventoryWarning || found.manifestWarning)
+          setNotice(found.inventoryWarning || found.manifestWarning || '')
+        else if (!found.indexed)
           setNotice(
             found.failed
               ? 'Could not get the download information. Try again later.'

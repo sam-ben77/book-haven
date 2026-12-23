@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3'
+import { createHash } from 'node:crypto'
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from 'node:fs'
 import type { BigIntStats } from 'node:fs'
 import { openDatabase, type Migration } from './migrations'
@@ -168,17 +169,23 @@ interface InventoryImportOptions {
   merge?: boolean
   /** Guided refresh: retain explicitly local-only hashes absent from the new remote snapshot. */
   retainLocalOnly?: boolean
+  /** Recheck a pinned snapshot on the same bytes that will be imported. */
+  expectedSha256?: string
   onProgress?: (completed: number, total?: number) => void
 }
 
 export function importInventory(
   db: Database.Database,
   path: string,
-  { merge = false, retainLocalOnly = false, onProgress }: InventoryImportOptions = {}
+  { merge = false, retainLocalOnly = false, expectedSha256, onProgress }: InventoryImportOptions = {}
 ): number {
   if (merge && retainLocalOnly) throw new Error('Select either inventory merge or guided refresh.')
   onProgress?.(0)
-  const records = parseInventory(readInventory(path))
+  const bytes = readInventory(path)
+  if (expectedSha256 && createHash('sha256').update(bytes).digest('hex') !== expectedSha256) {
+    throw new Error('The verified inventory snapshot changed before import.')
+  }
+  const records = parseInventory(bytes)
   onProgress?.(0, records.length)
   const conflict = merge
     ? 'ON CONFLICT(btih) DO NOTHING'

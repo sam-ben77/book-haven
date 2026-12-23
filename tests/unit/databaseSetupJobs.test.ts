@@ -29,7 +29,7 @@ describe('setup jobs', () => {
   it('runs one job at a time and resolves a paused job without a result', async () => {
     const fetchInventory = vi.fn(async (_folder: string, signal: AbortSignal) => {
       await new Promise((resolve) => signal.addEventListener('abort', resolve, { once: true }))
-      return 'unused'
+      return { path: 'unused', source: 'live' as const }
     })
     const setup = fixture.setup({ fetchInventory })
     const job = setup.fetchInventory()
@@ -44,7 +44,7 @@ describe('setup jobs', () => {
 
   it('finishes pausing even if the final notification fails', async () => {
     const path = fixture.inventoryFile([fixture.torrent('book', { book: 1 })])
-    const setup = fixture.setup({ fetchInventory: async () => path }, (update) => {
+    const setup = fixture.setup({ fetchInventory: async () => ({ path, source: 'live' }) }, (update) => {
       if (!update) throw new Error('window closed')
     })
     const failure = expect(setup.fetchInventory()).rejects.toThrow('window closed')
@@ -59,7 +59,7 @@ describe('preparing metadata sources', () => {
     const path = fixture.inventoryFile([fixture.torrent('book', { book: 1 })], false)
     const fetchInventory = vi.fn(async (_folder: string, _signal: AbortSignal, report?: Report) => {
       report?.(7, null)
-      return path
+      return { path, source: 'live' as const }
     })
     const setup = fixture.setup({ fetchInventory, fetchManifest: offline })
     for (let i = 0; i < 2; i++)
@@ -338,7 +338,11 @@ describe('manifests of one book', () => {
   it('ignores a linked release that is not in the inventory and counts failures', async () => {
     addBook(hinted)
     const setup = fixture.setup({ fetchManifest: offline })
-    expect(await setup.syncBookManifests(bookId)).toEqual({ ...result, failed: 1 })
+    expect(await setup.syncBookManifests(bookId)).toEqual({
+      ...result,
+      failed: 1,
+      manifestWarning: 'offline'
+    })
   })
 
   it('stops before the next release when it is paused', async () => {

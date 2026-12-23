@@ -22,6 +22,8 @@ asarUnpack:
 publish: null
 beforePack: scripts/check-bundled-aria2.cjs
 extraResources:
+  - from: torrents.json
+    to: torrents.json
   - from: .local/aria2-bundle/${platform}-${arch}
     to: aria2
 win:

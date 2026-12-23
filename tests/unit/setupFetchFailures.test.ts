@@ -126,15 +126,23 @@ describe('setup responses', () => {
       })
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
     const done = expect(manifest(signal, undefined, SOURCE)).rejects.toMatchObject({
-      message: 'Live and archived setup manifest downloads failed.',
+      message: expect.stringContaining('Could not download the verified torrent manifest.'),
       cause: {
-        errors: [{ name: 'TimeoutError' }, { message: 'Setup download failed (HTTP 404).' }]
+        errors: [
+          { name: 'TimeoutError' },
+          { message: 'Setup download failed (HTTP 404).' },
+          { message: 'Unexpected test request' }
+        ]
       }
     })
     await requested
     await vi.advanceTimersByTimeAsync(25_000)
     await done
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([SOURCE, REPLAY])
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      SOURCE,
+      REPLAY,
+      `https://itorrents.net/torrent/${HASH.toUpperCase()}.torrent`
+    ])
   })
 
   it.each([
@@ -142,10 +150,11 @@ describe('setup responses', () => {
     [new TypeError('fetch failed'), 'could not be reached'],
     [new Error('Odd failure.'), 'Odd failure']
   ])('describes the live inventory failure %s', async (reason, text) => {
-    fetchMock.mockRejectedValueOnce(reason).mockResolvedValueOnce(new Response(null, { status: 404 }))
-    await expect(fetchSetupInventory(directory, signal)).rejects.toThrow(
-      `Live source: ${text}. Archived copy: HTTP 404.`
-    )
+    fetchMock.mockRejectedValueOnce(reason).mockResolvedValue(new Response(null, { status: 404 }))
+    const failure = fetchSetupInventory(directory, signal)
+    await expect(failure).rejects.toThrow(`Live: ${text}.`)
+    await expect(failure).rejects.toThrow('Wayback snapshot: HTTP 404.')
+    await expect(failure).rejects.toThrow('Project Gutenberg books do not need this inventory.')
   })
 
   it('ignores a progress listener that fails', async () => {
@@ -154,10 +163,14 @@ describe('setup responses', () => {
     })
     fetchMock.mockResolvedValue(new Response(null, { status: 404 }))
     await expect(fetchSetupInventory(directory, signal, onProgress)).rejects.toThrow('HTTP 404')
-    expect(onProgress.mock.calls).toEqual([[0, null]])
+    expect(onProgress.mock.calls).toEqual([
+      [0, null],
+      [0, null],
+      [0, null]
+    ])
     fetchMock.mockResolvedValueOnce(new Response(MANIFEST))
     await expect(manifest(signal, onProgress)).resolves.toBe(target)
-    expect(onProgress).toHaveBeenCalledTimes(2)
+    expect(onProgress).toHaveBeenCalledTimes(4)
   })
 })
 
@@ -244,9 +257,9 @@ describe('setup cache files', () => {
       const error: unknown = await fetchSetupInventory(directory, signal).catch((reason: unknown) => reason)
       return (error as Error).message
     }
-    expect(await failure()).toContain('Live source: Invalid setup cache file type.')
+    expect(await failure()).toContain('Live: Invalid setup cache file type.')
     failOnce('lstat', named('torrents.live.json'), 'EACCES')
-    expect(await failure()).toContain('Live source: EACCES')
+    expect(await failure()).toContain('Live: EACCES')
     expect(await readdir(directory)).toEqual(['torrents.live.json'])
     expect(await readdir(live)).toEqual([])
   })

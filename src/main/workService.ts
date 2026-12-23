@@ -26,6 +26,7 @@ export interface WorkOptions {
   settings: AppSettings
   defaultDownloadDirectory: string
   bundledAria2Directory?: string
+  bundledInventoryPath?: string
 }
 
 /** This service owns the writable SQLite handles. Never call it from Electron's main thread. */
@@ -79,9 +80,18 @@ export function createWorkService(options: WorkOptions, publish: (snapshot: Acti
   })
   downloadSummary = downloads.summary()
   publishDownloads()
-  const setup = new DatabaseSetup({ inventory, catalog, directory, rates: () => settings }, (value) => {
-    if (value && current?.category === 'setup') activity.progress(current.id, { kind: 'setup', value })
-  })
+  const setup = new DatabaseSetup(
+    {
+      inventory,
+      catalog,
+      directory,
+      rates: () => settings,
+      bundledInventoryPath: options.bundledInventoryPath
+    },
+    (value) => {
+      if (value && current?.category === 'setup') activity.progress(current.id, { kind: 'setup', value })
+    }
+  )
 
   function start<T>(
     category: NonNullable<typeof current>['category'],
@@ -103,9 +113,17 @@ export function createWorkService(options: WorkOptions, publish: (snapshot: Acti
             (outcome &&
               (('paused' in outcome && outcome.paused) ||
                 ('status' in outcome && outcome.status === 'paused')))
-          )
-            activity.finish(id, 'paused')
-          else activity.finish(id, 'complete')
+          ) {
+            const rateLimited =
+              outcome && 'rateLimitedUntil' in outcome && typeof outcome.rateLimitedUntil === 'number'
+            activity.finish(
+              id,
+              'paused',
+              rateLimited
+                ? 'A torrent source is rate limiting requests. Try again later, or import local torrent files.'
+                : undefined
+            )
+          } else activity.finish(id, 'complete')
           return result
         },
         (error: unknown) => {

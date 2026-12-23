@@ -41,11 +41,13 @@ describe('window', () => {
     expect(development.windows[0].loadURL).toHaveBeenCalledWith('http://localhost:5173/')
     expect(development.windows[0].loadFile).not.toHaveBeenCalled()
     expect(development.work.options?.bundledAria2Directory).toBeUndefined()
+    expect(development.work.options?.bundledInventoryPath).toBe(resolve('torrents.json'))
     stopApp()
     const packaged = await startApp({ devUrl: 'http://localhost:5173/', packaged: true })
     expect(packaged.windows[0].loadURL).not.toHaveBeenCalled()
     expect(packaged.windows[0].loadFile).toHaveBeenCalledWith(resolve('src/renderer/index.html'))
     expect(packaged.work.options?.bundledAria2Directory).toBe(join('/resources', 'aria2'))
+    expect(packaged.work.options?.bundledInventoryPath).toBe(join('/resources', 'torrents.json'))
   })
 })
 

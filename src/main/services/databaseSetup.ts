@@ -3,6 +3,7 @@ import { lstat, mkdir, statfs } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { setImmediate } from 'node:timers/promises'
 import type {
+  InventorySetupResult,
   LocalInventoryResult,
   ManifestSyncResult,
   SetupBuildResult,
@@ -28,9 +29,14 @@ import {
   metadataShardFileName,
   metadataShardsForRelease
 } from './metadataTransfer'
-import { fetchSetupInventory, fetchSetupManifest } from './setupFetch'
+import { fetchSetupInventory, fetchSetupManifest, setupRateLimitedUntil } from './setupFetch'
 import { generateLocalInventory } from './localInventory'
-import { catalogManifestScanPending, planBookManifests, planCatalogManifests } from './bookManifestPlan'
+import {
+  catalogManifestScanPending,
+  checkpointManifestScan,
+  planBookManifests,
+  planCatalogManifests
+} from './bookManifestPlan'
 import { downloadStarterInput, importStarterInput, STARTER_INPUTS, ZLIB3_INPUTS } from './starter'
 import { importSourceFile } from './sourceRecords'
 import { createReleaseBinder } from './releaseLookup'
@@ -41,6 +47,7 @@ interface Dependencies {
   catalog: Database.Database
   directory: string
   rates: () => TransferRates
+  bundledInventoryPath?: string
   fetchInventory?: typeof fetchSetupInventory
   fetchManifest?: typeof fetchSetupManifest
   download?: typeof downloadMetadataShard
@@ -131,8 +138,8 @@ export class DatabaseSetup {
     await this.runningJob?.catch(() => undefined)
   }
 
-  fetchInventory(): Promise<{ count: number } | null> {
-    return this.run(async (signal) => ({ count: await this.loadInventory(signal) }))
+  fetchInventory(): Promise<InventorySetupResult | null> {
+    return this.run((signal) => this.loadInventory(signal))
   }
 
   fetchManifest(btih: string): Promise<{ count: number } | null> {
@@ -147,22 +154,23 @@ export class DatabaseSetup {
       if (!inventory.prepare('SELECT 1 FROM releases LIMIT 1').get()) await this.loadInventory(signal)
       const hashes = this.metadataReleaseIds(planMetadata(inventory))
       if (!hashes.length) return { ...this.overview(), running: false, prepareFailures: 0 }
-      const failed: unknown[] = []
+      const failures: unknown[] = []
       for (const [i, btih] of hashes.entries()) {
         signal.throwIfAborted()
         try {
           await this.loadManifest(btih, signal, i, hashes.length)
         } catch (error) {
           signal.throwIfAborted()
-          failed.push(error)
+          failures.push(error)
+          if (setupRateLimitedUntil(error) !== undefined) break
         }
       }
       const result = this.overview()
       if (!result.shards.length) {
-        if (failed.length) throw failed[0]
+        if (failures.length) throw failures[0]
         throw new Error('The verified metadata manifest contains no supported book shards.')
       }
-      return { ...result, running: false, prepareFailures: failed.length }
+      return { ...result, running: false, prepareFailures: failures.length }
     })
   }
 
@@ -322,12 +330,27 @@ export class DatabaseSetup {
     const present = inventory
       .prepare('SELECT 1 FROM release_sources WHERE obsolete = 0 AND url IS NOT NULL LIMIT 1')
       .get()
-    if (!present) await this.loadInventory(signal)
+    const existing = inventory.prepare('SELECT 1 FROM releases LIMIT 1').get()
+    let inventorySource: InventorySetupResult['source'] | undefined
+    let inventoryError: unknown
+    if (!present) {
+      try {
+        inventorySource = (await this.loadInventory(signal)).source
+      } catch (error) {
+        signal.throwIfAborted()
+        if (!existing) throw error
+        // The user can still work with manifests they have already imported.
+        inventoryError = error
+      }
+    }
     let indexed = 0,
       failed = 0
+    let rateLimitedUntil: number | undefined
+    let manifestWarning: string | undefined
     const attempted = new Set<string>()
     for (let pass = 0; pass < maxPasses && attempted.size < 100; pass++) {
       signal.throwIfAborted()
+      const rewind = bookId === undefined ? checkpointManifestScan(catalog) : undefined
       const candidates =
         bookId === undefined
           ? planCatalogManifests(catalog, inventory, 100 - attempted.size)
@@ -350,17 +373,29 @@ export class DatabaseSetup {
         try {
           await this.loadManifest(source.btih, signal, i, choices.length)
           indexed++
-        } catch {
-          if (!signal.aborted) failed++
+        } catch (error) {
+          if (signal.aborted) break
+          failed++
+          if (error instanceof Error) manifestWarning = error.message
+          rateLimitedUntil = setupRateLimitedUntil(error)
+          if (rateLimitedUntil !== undefined) break
         }
       }
-      if (signal.aborted || bookId !== undefined || !catalogManifestScanPending(catalog)) break
+      if (signal.aborted || rateLimitedUntil !== undefined) {
+        rewind?.()
+        break
+      }
+      if (bookId !== undefined || !catalogManifestScanPending(catalog)) break
     }
     return {
       indexed,
       failed,
-      paused: signal.aborted,
-      discoveryPending: bookId === undefined && catalogManifestScanPending(catalog)
+      paused: signal.aborted || rateLimitedUntil !== undefined,
+      discoveryPending: bookId === undefined && catalogManifestScanPending(catalog),
+      ...(inventorySource ? { inventorySource } : {}),
+      ...(inventoryError instanceof Error ? { inventoryWarning: inventoryError.message } : {}),
+      ...(manifestWarning ? { manifestWarning } : {}),
+      ...(rateLimitedUntil !== undefined ? { rateLimitedUntil } : {})
     }
   }
 
@@ -449,21 +484,45 @@ export class DatabaseSetup {
     this.notify(progress)
   }
 
-  private async loadInventory(signal: AbortSignal): Promise<number> {
+  private async loadInventory(signal: AbortSignal): Promise<InventorySetupResult> {
     const stage = { phase: 'inventory', name: 'torrents.json', completed: 0, total: 1 } as const
     this.report(stage)
-    const source = await (this.deps.fetchInventory ?? fetchSetupInventory)(
-      this.cache,
-      signal,
-      (bytes, totalBytes) => {
-        this.report({ ...stage, bytes, totalBytes: totalBytes ?? undefined })
-      }
-    )
+    const hasImportedInventory = !!this.deps.inventory
+      .prepare(
+        `SELECT 1 FROM releases
+      WHERE btih NOT IN (SELECT btih FROM local_inventory_releases) LIMIT 1`
+      )
+      .get()
+    const { count: existingCount } = this.deps.inventory
+      .prepare('SELECT count(*) AS count FROM releases')
+      .get() as { count: number }
+    let source: Awaited<ReturnType<typeof fetchSetupInventory>>
+    try {
+      source = await (this.deps.fetchInventory ?? fetchSetupInventory)(
+        this.cache,
+        signal,
+        (bytes, totalBytes) => {
+          this.report({ ...stage, bytes, totalBytes: totalBytes ?? undefined })
+        },
+        this.deps.bundledInventoryPath
+      )
+    } catch (error) {
+      signal.throwIfAborted()
+      if (!hasImportedInventory) throw error
+      return { count: existingCount, source: 'existing' }
+    }
     signal.throwIfAborted()
-    return importInventory(this.deps.inventory, source, {
+    // An older fallback must not replace a previously imported remote inventory
+    // (or resurrect releases it marked obsolete). Local-only rows can be enriched.
+    if (source.source !== 'live' && hasImportedInventory) {
+      return { count: existingCount, source: 'existing' }
+    }
+    const count = importInventory(this.deps.inventory, source.path, {
       retainLocalOnly: true,
+      expectedSha256: source.sha256,
       onProgress: (completed, total) => this.report({ ...stage, inventoryRecords: { completed, total } })
     })
+    return { count, source: source.source }
   }
 
   private async loadManifest(

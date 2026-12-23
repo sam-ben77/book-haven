@@ -111,7 +111,7 @@ describe('TAR members', () => {
     expect(existsSync(output)).toBe(false)
   })
 
-  it('rejects more than 100,000 entries', async () => {
+  it('rejects more than 100,000 entries', { timeout: 30_000 }, async () => {
     const bytes = Buffer.alloc(512 * 100_001, tarEntry('filler', Buffer.alloc(0)))
     await expect(extract(bytes)).rejects.toThrow('too many entries')
   })

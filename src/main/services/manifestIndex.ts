@@ -55,6 +55,15 @@ export function parseManifest(bytes: Buffer, expectedBtih: string): ManifestFile
   }))
 }
 
+/** A hash cache authenticates the info dictionary, not outer fields such as trackers. */
+export function infoOnlyManifest(bytes: Buffer, expectedBtih: string): Buffer {
+  return Buffer.concat([
+    Buffer.from('d4:info'),
+    inspectManifest(bytes, expectedBtih, false).infoBytes,
+    Buffer.from('e')
+  ])
+}
+
 /** Keep exact info bytes, but omit unneeded root fields such as web seeds. */
 export function prepareTransferManifest(
   bytes: Buffer,
@@ -72,6 +81,7 @@ interface InspectedManifest {
   btih: string
   name: string
   files: IndexedFile[]
+  infoBytes: Buffer
   transferBytes?: Buffer
   pieceLength: number
 }
@@ -231,12 +241,14 @@ function inspectManifest(
     add(length, [name])
   }
   if (Math.ceil(total / pieceLength) !== pieces.length / 20) return invalid()
+  const infoBytes = bytes.subarray(infoStart, infoEnd)
   return {
     btih,
     name: name.toString('utf8'),
     files: result,
     pieceLength,
-    transferBytes: transfer ? transferEnvelope(root, bytes.subarray(infoStart, infoEnd)) : undefined
+    infoBytes,
+    transferBytes: transfer ? transferEnvelope(root, infoBytes) : undefined
   }
 }
 

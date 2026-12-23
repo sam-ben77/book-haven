@@ -74,15 +74,20 @@ describe('pinned setup inventory', () => {
   it('uses the archived copy with the pinned digest when the live source fails', async () => {
     const text = pinnedInventory({ url: SOURCE })
     fetchMock
-      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
       .mockResolvedValueOnce(new Response(text))
-    const path = await fetchSetupInventory(directory, signal)
-    expect(path).toBe(join(directory, 'torrents.json'))
-    expect(await readFile(path, 'utf8')).toBe(text)
+    const result = await fetchSetupInventory(directory, signal)
+    expect(result).toEqual({
+      path: join(directory, 'torrents.json'),
+      sha256: INVENTORY_SHA256,
+      source: 'archive'
+    })
+    expect(await readFile(result.path, 'utf8')).toBe(text)
   })
 
   it.each([
-    ['a live link through the fixed capture', SOURCE, replay('20261210000000')],
+    ['a live link from the pinned inventory', SOURCE, SOURCE],
     ['an archived link through its own capture', replay('20250101000000'), replay('20250101000000')]
   ])('finds %s', async (_label, url, requested) => {
     await writeFile(join(directory, 'torrents.json'), pinnedInventory({ url }))

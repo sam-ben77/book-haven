@@ -61,11 +61,20 @@ export const sourceFormats = {
 } as const
 export type SourceFormat = keyof typeof sourceFormats
 
+export type InventorySource = 'live' | 'cached' | 'bundled' | 'mirror' | 'archive' | 'existing'
+export interface InventorySetupResult {
+  count: number
+  source: InventorySource
+}
 export interface ManifestSyncResult {
   indexed: number
   failed: number
   paused: boolean
   discoveryPending: boolean
+  inventorySource?: InventorySource
+  inventoryWarning?: string
+  manifestWarning?: string
+  rateLimitedUntil?: number
 }
 export interface LocalInventoryResult {
   count: number
@@ -82,7 +91,7 @@ export interface StarterResult extends SetupBuildResult {
 
 export interface DatabaseSetupApi {
   overview(): Promise<SetupOverview>
-  fetchInventory(): Promise<{ count: number } | null>
+  fetchInventory(): Promise<InventorySetupResult | null>
   fetchManifest(btih: string): Promise<{ count: number } | null>
   prepare(): Promise<(SetupOverview & { prepareFailures: number }) | null>
   generateInventory(): Promise<LocalInventoryResult | null>

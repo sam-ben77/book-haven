@@ -60,7 +60,7 @@ jobs:
           cache: npm
 
       - name: Validate release version
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: github.ref_type == 'tag'
         shell: bash
         run: |
           set -euo pipefail
@@ -180,7 +180,7 @@ jobs:
   release:
     name: Publish GitHub release
     needs: package
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -236,13 +236,28 @@ jobs:
           MACOS_SIGNED: ${{ secrets.MAC_CSC_LINK != '' }}
         run: |
           set -euo pipefail
+          shopt -s nullglob
+          assets=("$RUNNER_TEMP/assets/release/"*)
           version=${GITHUB_REF_NAME#v}
           notes="Check downloads with SHA256SUMS or: gh attestation verify FILE --repo $GITHUB_REPOSITORY"
           if [[ "$WINDOWS_SIGNED" != true ]]; then notes+=$'\n\nThe Windows installer is unsigned.'; fi
           if [[ "$MACOS_SIGNED" != true ]]; then notes+=$'\n\nmacOS builds are ad hoc signed and not notarized.'; fi
-          options=()
-          if [[ "$version" == *-* ]]; then options+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/assets/release/"* --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --title "Book Haven $GITHUB_REF_NAME" --generate-notes \
-            --notes "$notes" \
-            "${options[@]}"
+          if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            options=()
+            if [[ "$version" == *-* ]]; then options+=(--prerelease); fi
+            # Create a draft first so a failed upload cannot publish a partial release.
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+              --verify-tag --draft --title "Book Haven $GITHUB_REF_NAME" --generate-notes \
+              --notes "$notes" "${options[@]}"
+          fi
+          # Upload the installers and their matching checksums, including on a retried job.
+          gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          uploaded=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets,isDraft)
+          for asset in "${assets[@]}"; do
+            size=$(wc -c < "$asset")
+            jq -e --arg name "${asset##*/}" --argjson size "$size" \
+              '.assets | any(.name == $name and .size == $size and .state == "uploaded")' <<< "$uploaded" >/dev/null
+          done
+          if jq -e '.isDraft' <<< "$uploaded" >/dev/null; then
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
+          fi

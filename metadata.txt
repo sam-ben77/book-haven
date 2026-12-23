@@ -1,0 +1,840 @@
+{
+  "display_name": "annas_archive_meta__aacid__duxiu_records__20240130T000000Z--20240209T000000Z.jsonl.zst.torrent",
+  "group_name": "duxiu",
+  "btih": "47ac1ce69f07fb667fe364abf2961ffc90d81a64",
+  "data_size": 10015727486,
+  "magnet_link": "magnet:?xt=urn:btih:47ac1ce69f07fb667fe364abf2961ffc90d81a64&dn=annas_archive_meta__aacid__duxiu_records__20240130T000000Z--20240209T000000Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__duxiu_files__20240229T082726Z--20240229T131900Z.jsonl.zst.torrent",
+  "group_name": "duxiu",
+  "btih": "5f2de4732e88978d164c1e5b7ae4d41012f6a641",
+  "data_size": 352665032,
+  "magnet_link": "magnet:?xt=urn:btih:5f2de4732e88978d164c1e5b7ae4d41012f6a641&dn=annas_archive_meta__aacid__duxiu_files__20240229T082726Z--20240229T131900Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__duxiu_records__20240130T000000Z--20240305T000000Z.jsonl.zst.torrent",
+  "group_name": "duxiu",
+  "btih": "2c9a3eca19828ac6d84cd547ffe744b9e8af1e1a",
+  "data_size": 27993201968,
+  "magnet_link": "magnet:?xt=urn:btih:2c9a3eca19828ac6d84cd547ffe744b9e8af1e1a&dn=annas_archive_meta__aacid__duxiu_records__20240130T000000Z--20240305T000000Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__duxiu_files__20240312T053315Z--20240312T133715Z.jsonl.zst.torrent",
+  "group_name": "duxiu",
+  "btih": "168049d97abfeb1e80501a4fb503275ca29adafd",
+  "data_size": 310439368,
+  "magnet_link": "magnet:?xt=urn:btih:168049d97abfeb1e80501a4fb503275ca29adafd&dn=annas_archive_meta__aacid__duxiu_files__20240312T053315Z--20240312T133715Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__duxiu_files__20240502T224038Z--20240503T063035Z.jsonl.zst.torrent",
+  "group_name": "duxiu",
+  "btih": "b12802deaab517d5193226cc39c40ddc675eac24",
+  "data_size": 233644821,
+  "magnet_link": "magnet:?xt=urn:btih:b12802deaab517d5193226cc39c40ddc675eac24&dn=annas_archive_meta__aacid__duxiu_files__20240502T224038Z--20240503T063035Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__duxiu_files__20240520T021707Z--20240520T061909Z.jsonl.zst.torrent",
+  "group_name": "duxiu",
+  "btih": "2c0075778987d4264622287dd1f2e4e2a26287a2",
+  "data_size": 235475977,
+  "magnet_link": "magnet:?xt=urn:btih:2c0075778987d4264622287dd1f2e4e2a26287a2&dn=annas_archive_meta__aacid__duxiu_files__20240520T021707Z--20240520T061909Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__duxiu_files__20240613T170516Z--20240613T223234Z.jsonl.seekable.zst.torrent",
+  "group_name": "duxiu",
+  "btih": "60902ca2905053b6587a8c96be575d2f3da7a4e7",
+  "data_size": 230714888,
+  "magnet_link": "magnet:?xt=urn:btih:60902ca2905053b6587a8c96be575d2f3da7a4e7&dn=annas_archive_meta__aacid__duxiu_files__20240613T170516Z--20240613T223234Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__duxiu_files__20240613T170516Z--20250127T144745Z.jsonl.seekable.zst.torrent",
+  "group_name": "duxiu",
+  "btih": "2582d586211f18f6fae2ee0399b40247f0ec6c47",
+  "data_size": 270706500,
+  "magnet_link": "magnet:?xt=urn:btih:2582d586211f18f6fae2ee0399b40247f0ec6c47&dn=annas_archive_meta__aacid__duxiu_files__20240613T170516Z--20250127T144745Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__duxiu_records__20240130T000000Z--20250623T000002Z.jsonl.seekable.zst.torrent",
+  "group_name": "duxiu",
+  "btih": "0e70f197501bafac9ac9fddb5f80ee38f5b4797a",
+  "data_size": 35656924985,
+  "magnet_link": "magnet:?xt=urn:btih:0e70f197501bafac9ac9fddb5f80ee38f5b4797a&dn=annas_archive_meta__aacid__duxiu_records__20240130T000000Z--20250623T000002Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__duxiu_records__20240130T000000Z--20251102T000000Z.jsonl.seekable.zst.torrent",
+  "group_name": "duxiu",
+  "btih": "55b6c0e07afc4b385a1d22c76afcb2873b3327ff",
+  "data_size": 38140212315,
+  "magnet_link": "magnet:?xt=urn:btih:55b6c0e07afc4b385a1d22c76afcb2873b3327ff&dn=annas_archive_meta__aacid__duxiu_records__20240130T000000Z--20251102T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__gbooks_records__20240920T051416Z--20240920T051416Z.jsonl.seekable.zst.torrent",
+  "group_name": "gbooks",
+  "btih": "5567f4b46e82ce9e5f02da70ade7991fdcbd84f0",
+  "data_size": 10207449824,
+  "magnet_link": "magnet:?xt=urn:btih:5567f4b46e82ce9e5f02da70ade7991fdcbd84f0&dn=annas_archive_meta__aacid__gbooks_records__20240920T051416Z--20240920T051416Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__hathitrust_files__20250227T120812Z--20250308T100711Z.jsonl.seekable.zst.torrent",
+  "group_name": "hathitrust",
+  "btih": "8d2f0d195a0a1338f4e698a6a86ef7cfe74ee6fd",
+  "data_size": 546125431,
+  "magnet_link": "magnet:?xt=urn:btih:8d2f0d195a0a1338f4e698a6a86ef7cfe74ee6fd&dn=annas_archive_meta__aacid__hathitrust_files__20250227T120812Z--20250308T100711Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__hathitrust_files__20250227T120812Z--20250610T193849Z.jsonl.seekable.zst.torrent",
+  "group_name": "hathitrust",
+  "btih": "c4fdcc09262648957f000cdcadcddaf942514944",
+  "data_size": 604503004,
+  "magnet_link": "magnet:?xt=urn:btih:c4fdcc09262648957f000cdcadcddaf942514944&dn=annas_archive_meta__aacid__hathitrust_files__20250227T120812Z--20250610T193849Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas-archive-ia-2023-06-metadata-json.tar.gz.torrent",
+  "group_name": "ia",
+  "btih": "159c0748bc222688d37326f595610022e992b64e",
+  "data_size": 25344870503,
+  "magnet_link": "magnet:?xt=urn:btih:159c0748bc222688d37326f595610022e992b64e&dn=annas-archive-ia-2023-06-metadata-json.tar.gz.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas-archive-ia-2023-06-metadata-json.txt.gz.torrent",
+  "group_name": "ia",
+  "btih": "fde03af72dcbb07a21beca8bcd01340e9aa5a569",
+  "data_size": 113416292,
+  "magnet_link": "magnet:?xt=urn:btih:fde03af72dcbb07a21beca8bcd01340e9aa5a569&dn=annas-archive-ia-2023-06-metadata-json.txt.gz.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas-archive-ia-2023-06-metadata-xml.tar.gz.torrent",
+  "group_name": "ia",
+  "btih": "75c482eef0d387c528698aac033d0d4afd4e7fa7",
+  "data_size": 5308615790,
+  "magnet_link": "magnet:?xt=urn:btih:75c482eef0d387c528698aac033d0d4afd4e7fa7&dn=annas-archive-ia-2023-06-metadata-xml.tar.gz.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas-archive-ia-2023-06-metadata-xml.txt.gz.torrent",
+  "group_name": "ia",
+  "btih": "239b315a42855cc9e639638ed0d93fdc37a87ddb",
+  "data_size": 111509265,
+  "magnet_link": "magnet:?xt=urn:btih:239b315a42855cc9e639638ed0d93fdc37a87ddb&dn=annas-archive-ia-2023-06-metadata-xml.txt.gz.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas-archive-ia-2023-06-thumbs.tar.torrent",
+  "group_name": "ia",
+  "btih": "fa3a9cf28cbedc46a89e0603444536a1b5f57fa8",
+  "data_size": 144237465600,
+  "magnet_link": "magnet:?xt=urn:btih:fa3a9cf28cbedc46a89e0603444536a1b5f57fa8&dn=annas-archive-ia-2023-06-thumbs.tar.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas-archive-ia-2023-06-thumbs.txt.gz.torrent",
+  "group_name": "ia",
+  "btih": "58eca155224bb221946eef7eb4052d2baf7170d4",
+  "data_size": 113113505,
+  "magnet_link": "magnet:?xt=urn:btih:58eca155224bb221946eef7eb4052d2baf7170d4&dn=annas-archive-ia-2023-06-thumbs.txt.gz.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas-archive-ia-2023-06-files.csv.gz.torrent",
+  "group_name": "ia",
+  "btih": "c61597d064741a118704f794e7e476063ba45704",
+  "data_size": 184744878,
+  "magnet_link": "magnet:?xt=urn:btih:c61597d064741a118704f794e7e476063ba45704&dn=annas-archive-ia-2023-06-files.csv.gz.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ia2_acsmpdf_files__20231008T203648Z--20231009T035223Z.jsonl.zst.torrent",
+  "group_name": "ia",
+  "btih": "23fe9df8381e863c9561d5f65542d2b6fbb7c88e",
+  "data_size": 30027050,
+  "magnet_link": "magnet:?xt=urn:btih:23fe9df8381e863c9561d5f65542d2b6fbb7c88e&dn=annas_archive_meta__aacid__ia2_acsmpdf_files__20231008T203648Z--20231009T035223Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ia2_acsmpdf_files__20231008T203648Z--20231009T035223Z.corrected.jsonl.zst.torrent",
+  "group_name": "ia",
+  "btih": "e16b464fdc98cac48c13128ca4195f7e1e7a2747",
+  "data_size": 29996038,
+  "magnet_link": "magnet:?xt=urn:btih:e16b464fdc98cac48c13128ca4195f7e1e7a2747&dn=annas_archive_meta__aacid__ia2_acsmpdf_files__20231008T203648Z--20231009T035223Z.corrected.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ia2_acsmpdf_files__20231008T203648Z--20240126T083250Z.jsonl.zst.torrent",
+  "group_name": "ia",
+  "btih": "d106716fb4ac294a3d422975383506bb6ad98f50",
+  "data_size": 62089821,
+  "magnet_link": "magnet:?xt=urn:btih:d106716fb4ac294a3d422975383506bb6ad98f50&dn=annas_archive_meta__aacid__ia2_acsmpdf_files__20231008T203648Z--20240126T083250Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ia2_records__20240126T065114Z--20240126T070601Z.jsonl.zst.torrent",
+  "group_name": "ia",
+  "btih": "2da2088b9a1ef65e11df532d892a35a89a0d1c62",
+  "data_size": 680955349,
+  "magnet_link": "magnet:?xt=urn:btih:2da2088b9a1ef65e11df532d892a35a89a0d1c62&dn=annas_archive_meta__aacid__ia2_records__20240126T065114Z--20240126T070601Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ia2_acsmpdf_files__20231008T203648Z--20240702T200609Z.jsonl.seekable.zst.torrent",
+  "group_name": "ia",
+  "btih": "a6e384dd5cba4019d6e6a7244ba7f5cdffb90aaa",
+  "data_size": 215413559,
+  "magnet_link": "magnet:?xt=urn:btih:a6e384dd5cba4019d6e6a7244ba7f5cdffb90aaa&dn=annas_archive_meta__aacid__ia2_acsmpdf_files__20231008T203648Z--20240702T200609Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ia2_records__20240126T065114Z--20240701T030626Z.jsonl.seekable.zst.torrent",
+  "group_name": "ia",
+  "btih": "fd7b42f197ee084cd08b210731ce570fdfed27eb",
+  "data_size": 1228181856,
+  "magnet_link": "magnet:?xt=urn:btih:fd7b42f197ee084cd08b210731ce570fdfed27eb&dn=annas_archive_meta__aacid__ia2_records__20240126T065114Z--20240701T030626Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ia2_acsmpdf_files__20231008T203648Z--20240824T005246Z.jsonl.seekable.zst.torrent",
+  "group_name": "ia",
+  "btih": "e0634e954b37bdd29d297b50ff44c7a60b08cc6f",
+  "data_size": 302248995,
+  "magnet_link": "magnet:?xt=urn:btih:e0634e954b37bdd29d297b50ff44c7a60b08cc6f&dn=annas_archive_meta__aacid__ia2_acsmpdf_files__20231008T203648Z--20240824T005246Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ia2_records__20240126T065114Z--20240823T234556Z.jsonl.seekable.zst.torrent",
+  "group_name": "ia",
+  "btih": "174313d928b96923f547dc8f40260d3ed5bae1c4",
+  "data_size": 1585493067,
+  "magnet_link": "magnet:?xt=urn:btih:174313d928b96923f547dc8f40260d3ed5bae1c4&dn=annas_archive_meta__aacid__ia2_records__20240126T065114Z--20240823T234556Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ia2_acsmpdf_files__20231008T203648Z--20241105T003058Z.jsonl.seekable.zst.torrent",
+  "group_name": "ia",
+  "btih": "e79fc533a265365815fd431f6f382d659486bdb3",
+  "data_size": 317372419,
+  "magnet_link": "magnet:?xt=urn:btih:e79fc533a265365815fd431f6f382d659486bdb3&dn=annas_archive_meta__aacid__ia2_acsmpdf_files__20231008T203648Z--20241105T003058Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ia2_records__20240126T065114Z--20241105T001159Z.jsonl.seekable.zst.torrent",
+  "group_name": "ia",
+  "btih": "e80c67228a0d863a7b38160606ec4f27a3b99593",
+  "data_size": 1765157010,
+  "magnet_link": "magnet:?xt=urn:btih:e80c67228a0d863a7b38160606ec4f27a3b99593&dn=annas_archive_meta__aacid__ia2_records__20240126T065114Z--20241105T001159Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ia2_records__20240126T065114Z--20241218T225035Z.jsonl.seekable.zst.torrent",
+  "group_name": "ia",
+  "btih": "16097bb1b18cf08dab6c578ac1daacb0827639ef",
+  "data_size": 1922763788,
+  "magnet_link": "magnet:?xt=urn:btih:16097bb1b18cf08dab6c578ac1daacb0827639ef&dn=annas_archive_meta__aacid__ia2_records__20240126T065114Z--20241218T225035Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ia2_records__20240126T065114Z--20250120T145904Z.jsonl.seekable.zst.torrent",
+  "group_name": "ia",
+  "btih": "d04b51de13e48186caf0e92ab87cdf6c5a13fe14",
+  "data_size": 1990881143,
+  "magnet_link": "magnet:?xt=urn:btih:d04b51de13e48186caf0e92ab87cdf6c5a13fe14&dn=annas_archive_meta__aacid__ia2_records__20240126T065114Z--20250120T145904Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ia2_records__20240126T065114Z--20250322T160828Z.jsonl.seekable.zst.torrent",
+  "group_name": "ia",
+  "btih": "adfc0218944a4487b726ce89980ff6183d06272a",
+  "data_size": 2143982220,
+  "magnet_link": "magnet:?xt=urn:btih:adfc0218944a4487b726ce89980ff6183d06272a&dn=annas_archive_meta__aacid__ia2_records__20240126T065114Z--20250322T160828Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ia2_records__20240126T065114Z--20250612T213141Z.jsonl.seekable.zst.torrent",
+  "group_name": "ia",
+  "btih": "38a6cca25305c335b64c49c821016426268b2312",
+  "data_size": 2380633453,
+  "magnet_link": "magnet:?xt=urn:btih:38a6cca25305c335b64c49c821016426268b2312&dn=annas_archive_meta__aacid__ia2_records__20240126T065114Z--20250612T213141Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ia2_records__20240126T065114Z--20251011T032821Z.jsonl.seekable.zst.torrent",
+  "group_name": "ia",
+  "btih": "6b44bb15dc2023fe360e27b4dc39b2af0fdd5882",
+  "data_size": 2696595811,
+  "magnet_link": "magnet:?xt=urn:btih:6b44bb15dc2023fe360e27b4dc39b2af0fdd5882&dn=annas_archive_meta__aacid__ia2_records__20240126T065114Z--20251011T032821Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ia2_records__20240126T065114Z--20260210T045703Z.jsonl.seekable.zst.torrent",
+  "group_name": "ia",
+  "btih": "28c1cfa03f6a93aab6d8e1f9ff8ffb43c06c75fa",
+  "data_size": 2920074875,
+  "magnet_link": "magnet:?xt=urn:btih:28c1cfa03f6a93aab6d8e1f9ff8ffb43c06c75fa&dn=annas_archive_meta__aacid__ia2_records__20240126T065114Z--20260210T045703Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__magzdb_records__20240818T224850Z--20240818T224850Z.jsonl.seekable.zst.torrent",
+  "group_name": "magzdb",
+  "btih": "5a508c2475c1e514d0186cbb2f72067f74abf4d8",
+  "data_size": 67550390,
+  "magnet_link": "magnet:?xt=urn:btih:5a508c2475c1e514d0186cbb2f72067f74abf4d8&dn=annas_archive_meta__aacid__magzdb_records__20240818T224850Z--20240818T224850Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__magzdb_records__20240906T130340Z--20240906T130340Z.jsonl.seekable.zst.torrent",
+  "group_name": "magzdb",
+  "btih": "01adc4e20eb0def227acf27f4db53fbb93ca4d27",
+  "data_size": 77247389,
+  "magnet_link": "magnet:?xt=urn:btih:01adc4e20eb0def227acf27f4db53fbb93ca4d27&dn=annas_archive_meta__aacid__magzdb_records__20240906T130340Z--20240906T130340Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__nexusstc_records__20240516T125708Z--20240516T210100Z.jsonl.seekable.zst.torrent",
+  "group_name": "nexusstc",
+  "btih": "a9ae7614bae0b96d76d467f92e40c91aebadaf1c",
+  "data_size": 60403552824,
+  "magnet_link": "magnet:?xt=urn:btih:a9ae7614bae0b96d76d467f92e40c91aebadaf1c&dn=annas_archive_meta__aacid__nexusstc_records__20240516T125708Z--20240516T210100Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "isbndb_2022_09.torrent",
+  "group_name": "other_metadata",
+  "btih": "086254d4009c960d100fb5a1ec31736e82373d8b",
+  "data_size": 4372041675,
+  "magnet_link": "magnet:?xt=urn:btih:086254d4009c960d100fb5a1ec31736e82373d8b&dn=isbndb_2022_09.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "covers-2022-12.torrent",
+  "group_name": "other_metadata",
+  "btih": "018e137e8d3975de67e166c366b90aa0596df897",
+  "data_size": 363415695360,
+  "magnet_link": "magnet:?xt=urn:btih:018e137e8d3975de67e166c366b90aa0596df897&dn=covers-2022-12.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ebscohost_records__20240823T161729Z--Wk44RExtNXgJ3346eBgRk9.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "87aae7beede5ca599f525de3cc36305244b206a1",
+  "data_size": 1475504472,
+  "magnet_link": "magnet:?xt=urn:btih:87aae7beede5ca599f525de3cc36305244b206a1&dn=annas_archive_meta__aacid__ebscohost_records__20240823T161729Z--Wk44RExtNXgJ3346eBgRk9.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__cerlalc_records__20240918T044206Z--20240918T044206Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "59511dbfa0dde1416a18ba45361e0fdc905c95f3",
+  "data_size": 109970668,
+  "magnet_link": "magnet:?xt=urn:btih:59511dbfa0dde1416a18ba45361e0fdc905c95f3&dn=annas_archive_meta__aacid__cerlalc_records__20240918T044206Z--20240918T044206Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__czech_oo42hcks_records__20240917T175820Z--20240917T175820Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "8649f0a72f1bc72a31793140d0e4326c246367d9",
+  "data_size": 20749814,
+  "magnet_link": "magnet:?xt=urn:btih:8649f0a72f1bc72a31793140d0e4326c246367d9&dn=annas_archive_meta__aacid__czech_oo42hcks_records__20240917T175820Z--20240917T175820Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__goodreads_records__20240913T115838Z--20240913T115838Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "6f89b5983809eccceb6a87883c31e0a49b8fbb63",
+  "data_size": 8250397044,
+  "magnet_link": "magnet:?xt=urn:btih:6f89b5983809eccceb6a87883c31e0a49b8fbb63&dn=annas_archive_meta__aacid__goodreads_records__20240913T115838Z--20240913T115838Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__isbngrp_records__20240920T194930Z--20240920T194930Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "2cbe9f39b367ccf13d05ab2ed33772f4519e29ea",
+  "data_size": 162479164,
+  "magnet_link": "magnet:?xt=urn:btih:2cbe9f39b367ccf13d05ab2ed33772f4519e29ea&dn=annas_archive_meta__aacid__isbngrp_records__20240920T194930Z--20240920T194930Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__libby_records__20240911T184811Z--20240911T184811Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "87bb7fd98f8bba4169b4eff77d33b39d4b2370dd",
+  "data_size": 6107329005,
+  "magnet_link": "magnet:?xt=urn:btih:87bb7fd98f8bba4169b4eff77d33b39d4b2370dd&dn=annas_archive_meta__aacid__libby_records__20240911T184811Z--20240911T184811Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__rgb_records__20240919T161201Z--20240919T161201Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "7e34e45f482d1f3e53acf208bf3fb9e41620f815",
+  "data_size": 1876776245,
+  "magnet_link": "magnet:?xt=urn:btih:7e34e45f482d1f3e53acf208bf3fb9e41620f815&dn=annas_archive_meta__aacid__rgb_records__20240919T161201Z--20240919T161201Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__trantor_records__20240911T134314Z--20240911T134314Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "5c96757ed8255d516d4398f7de9e3c9f84634e3a",
+  "data_size": 184555195,
+  "magnet_link": "magnet:?xt=urn:btih:5c96757ed8255d516d4398f7de9e3c9f84634e3a&dn=annas_archive_meta__aacid__trantor_records__20240911T134314Z--20240911T134314Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__airitibooks_records__20241228T170208Z--20241228T170208Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "4db9759480d5767881d4eca1b59522d282f7750e",
+  "data_size": 30471230,
+  "magnet_link": "magnet:?xt=urn:btih:4db9759480d5767881d4eca1b59522d282f7750e&dn=annas_archive_meta__aacid__airitibooks_records__20241228T170208Z--20241228T170208Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__bloomsbury_records__20241229T215714Z--20241229T215714Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "2214a45b9a55bb82ea9cbaacab7b27dba8bb6b25",
+  "data_size": 2988048,
+  "magnet_link": "magnet:?xt=urn:btih:2214a45b9a55bb82ea9cbaacab7b27dba8bb6b25&dn=annas_archive_meta__aacid__bloomsbury_records__20241229T215714Z--20241229T215714Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__chinese_architecture_records__20241229T135101Z--20241229T135101Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "b3264f467e6dc7085122f9360b1ce4d1ef641b3e",
+  "data_size": 552102,
+  "magnet_link": "magnet:?xt=urn:btih:b3264f467e6dc7085122f9360b1ce4d1ef641b3e&dn=annas_archive_meta__aacid__chinese_architecture_records__20241229T135101Z--20241229T135101Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__hentai_records__20241229T110308Z--20241229T110308Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "c424b82d3cbe3092b77e9c9d2737cf839c24243d",
+  "data_size": 28557410,
+  "magnet_link": "magnet:?xt=urn:btih:c424b82d3cbe3092b77e9c9d2737cf839c24243d&dn=annas_archive_meta__aacid__hentai_records__20241229T110308Z--20241229T110308Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__kulturpass_records__20241229T210957Z--20241229T210957Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "b9e05c23a9d9b7f210daf7bb2c193ee3f95e14a8",
+  "data_size": 1348143325,
+  "magnet_link": "magnet:?xt=urn:btih:b9e05c23a9d9b7f210daf7bb2c193ee3f95e14a8&dn=annas_archive_meta__aacid__kulturpass_records__20241229T210957Z--20241229T210957Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__newsarch_magz_records__20241229T121250Z--20241229T121250Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "bd98e8b5e89f1d458c454857ed147236c153f2af",
+  "data_size": 10025508,
+  "magnet_link": "magnet:?xt=urn:btih:bd98e8b5e89f1d458c454857ed147236c153f2af&dn=annas_archive_meta__aacid__newsarch_magz_records__20241229T121250Z--20241229T121250Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__torrents_byteoffsets_records__20250712T225427Z--20250712T225427Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "c8d8a82d0770a5c284b392c2e0d479f6e1fb0865",
+  "data_size": 4524459578,
+  "magnet_link": "magnet:?xt=urn:btih:c8d8a82d0770a5c284b392c2e0d479f6e1fb0865&dn=annas_archive_meta__aacid__torrents_byteoffsets_records__20250712T225427Z--20250712T225427Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__hentai_records__20241229T110308Z--20251010T000000Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "460f743e0122f5fa36a16a702ccbbdf171efba71",
+  "data_size": 69158218,
+  "magnet_link": "magnet:?xt=urn:btih:460f743e0122f5fa36a16a702ccbbdf171efba71&dn=annas_archive_meta__aacid__hentai_records__20241229T110308Z--20251010T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__huawen_library_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "109e3a31fdc611e4b42a8a39ab53fdee80452ead",
+  "data_size": 2311489,
+  "magnet_link": "magnet:?xt=urn:btih:109e3a31fdc611e4b42a8a39ab53fdee80452ead&dn=annas_archive_meta__aacid__huawen_library_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__ptpress_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "4aaa1667d67e14c4418edb72c7e30a4d4e86de7e",
+  "data_size": 4480758,
+  "magnet_link": "magnet:?xt=urn:btih:4aaa1667d67e14c4418edb72c7e30a4d4e86de7e&dn=annas_archive_meta__aacid__ptpress_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__sciencereading_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "5f89e773cdd53c1a7a2e050a7d56ae9a3808c286",
+  "data_size": 15937979,
+  "magnet_link": "magnet:?xt=urn:btih:5f89e773cdd53c1a7a2e050a7d56ae9a3808c286&dn=annas_archive_meta__aacid__sciencereading_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__shukui_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "4b1499ab02712a670221f0473b1780a702b06e09",
+  "data_size": 37258789,
+  "magnet_link": "magnet:?xt=urn:btih:4b1499ab02712a670221f0473b1780a702b06e09&dn=annas_archive_meta__aacid__shukui_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__sklib_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "1cca4e1b349132544fdf7ca469f4a658d03a3199",
+  "data_size": 13658801,
+  "magnet_link": "magnet:?xt=urn:btih:1cca4e1b349132544fdf7ca469f4a658d03a3199&dn=annas_archive_meta__aacid__sklib_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__twlibrary_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "bf48f7579a172693b15a96eb003b1614753509fe",
+  "data_size": 4299989,
+  "magnet_link": "magnet:?xt=urn:btih:bf48f7579a172693b15a96eb003b1614753509fe&dn=annas_archive_meta__aacid__twlibrary_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__wanfang_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "81c9ad19934444499716ccff20ae49625c423db2",
+  "data_size": 10170408,
+  "magnet_link": "magnet:?xt=urn:btih:81c9ad19934444499716ccff20ae49625c423db2&dn=annas_archive_meta__aacid__wanfang_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zjjd_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "ff06158f51eb5ad3aca4c09bdbc120dfa38eaf71",
+  "data_size": 36567764,
+  "magnet_link": "magnet:?xt=urn:btih:ff06158f51eb5ad3aca4c09bdbc120dfa38eaf71&dn=annas_archive_meta__aacid__zjjd_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__motw_records__20251201T000000Z--20251201T000000Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "5f3ce7a4860269d61a58ad1e52e4ff5dd65a283d",
+  "data_size": 108754915,
+  "magnet_link": "magnet:?xt=urn:btih:5f3ce7a4860269d61a58ad1e52e4ff5dd65a283d&dn=annas_archive_meta__aacid__motw_records__20251201T000000Z--20251201T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zhizhen_records__20260215T000000Z--20260215T000000Z.jsonl.seekable.zst.torrent",
+  "group_name": "other_metadata",
+  "btih": "030e2bde8ac281ac282c0d4408b8e25b05050b7b",
+  "data_size": 156544186149,
+  "magnet_link": "magnet:?xt=urn:btih:030e2bde8ac281ac282c0d4408b8e25b05050b7b&dn=annas_archive_meta__aacid__zhizhen_records__20260215T000000Z--20260215T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__upload_files__20240510T042523Z--20240527T233501Z.jsonl.seekable.zst.torrent",
+  "group_name": "upload",
+  "btih": "8599bae7019e7573ec89371a9ad8cb681e3df6f7",
+  "data_size": 309517363,
+  "magnet_link": "magnet:?xt=urn:btih:8599bae7019e7573ec89371a9ad8cb681e3df6f7&dn=annas_archive_meta__aacid__upload_files__20240510T042523Z--20240527T233501Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__upload_records__20240627T210538Z--20240627T230953Z.jsonl.seekable.zst.torrent",
+  "group_name": "upload",
+  "btih": "d34ffa313e002f11d5bb04eefdc2e6ebbc4f391e",
+  "data_size": 5787107022,
+  "magnet_link": "magnet:?xt=urn:btih:d34ffa313e002f11d5bb04eefdc2e6ebbc4f391e&dn=annas_archive_meta__aacid__upload_records__20240627T210538Z--20240627T230953Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__upload_files__20240510T013257Z--20241217T151108Z.jsonl.seekable.zst.torrent",
+  "group_name": "upload",
+  "btih": "f1b4e6dce14fbc489d29b024b20b39eae524d740",
+  "data_size": 480363843,
+  "magnet_link": "magnet:?xt=urn:btih:f1b4e6dce14fbc489d29b024b20b39eae524d740&dn=annas_archive_meta__aacid__upload_files__20240510T013257Z--20241217T151108Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__upload_records__20240627T202243Z--20241217T150351Z.jsonl.seekable.zst.torrent",
+  "group_name": "upload",
+  "btih": "d29943c1f37bb4b9384610011f5b5fa9e25fd7fe",
+  "data_size": 9478159034,
+  "magnet_link": "magnet:?xt=urn:btih:d29943c1f37bb4b9384610011f5b5fa9e25fd7fe&dn=annas_archive_meta__aacid__upload_records__20240627T202243Z--20241217T150351Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__upload_files__20240510T013257Z--20241223T182135Z.jsonl.seekable.zst.torrent",
+  "group_name": "upload",
+  "btih": "4d6a32e94ba678af068d43732d2fa465e0539dda",
+  "data_size": 499819380,
+  "magnet_link": "magnet:?xt=urn:btih:4d6a32e94ba678af068d43732d2fa465e0539dda&dn=annas_archive_meta__aacid__upload_files__20240510T013257Z--20241223T182135Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__upload_records__20240627T202243Z--20241223T205129Z.jsonl.seekable.zst.torrent",
+  "group_name": "upload",
+  "btih": "a20f67038f8cb4375502eed51e0e3be464b4d207",
+  "data_size": 11138890624,
+  "magnet_link": "magnet:?xt=urn:btih:a20f67038f8cb4375502eed51e0e3be464b4d207&dn=annas_archive_meta__aacid__upload_records__20240627T202243Z--20241223T205129Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__upload_files__20240510T013257Z--20250115T013416Z.jsonl.seekable.zst.torrent",
+  "group_name": "upload",
+  "btih": "67bf471566f1ae80d853a9cde80da188b2a692d4",
+  "data_size": 678268839,
+  "magnet_link": "magnet:?xt=urn:btih:67bf471566f1ae80d853a9cde80da188b2a692d4&dn=annas_archive_meta__aacid__upload_files__20240510T013257Z--20250115T013416Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__upload_records__20240627T202243Z--20250115T175943Z.jsonl.seekable.zst.torrent",
+  "group_name": "upload",
+  "btih": "53a2d2676a355ecdf4ddd712a10178c855bfc893",
+  "data_size": 13346643120,
+  "magnet_link": "magnet:?xt=urn:btih:53a2d2676a355ecdf4ddd712a10178c855bfc893&dn=annas_archive_meta__aacid__upload_records__20240627T202243Z--20250115T175943Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__upload_files__20240510T013257Z--20250126T143203Z.jsonl.seekable.zst.torrent",
+  "group_name": "upload",
+  "btih": "6c2b9bb4bf5dfe2d36c2cb0d34d1d94d0ba86312",
+  "data_size": 679084075,
+  "magnet_link": "magnet:?xt=urn:btih:6c2b9bb4bf5dfe2d36c2cb0d34d1d94d0ba86312&dn=annas_archive_meta__aacid__upload_files__20240510T013257Z--20250126T143203Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__upload_records__20240627T202243Z--20250126T144433Z.jsonl.seekable.zst.torrent",
+  "group_name": "upload",
+  "btih": "947cb499a96471f7566d9ef103b3d0bcd660aadc",
+  "data_size": 13358378936,
+  "magnet_link": "magnet:?xt=urn:btih:947cb499a96471f7566d9ef103b3d0bcd660aadc&dn=annas_archive_meta__aacid__upload_records__20240627T202243Z--20250126T144433Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__upload_files__20240510T013257Z--20251010T000119Z.jsonl.seekable.zst.torrent",
+  "group_name": "upload",
+  "btih": "a8b345498fc6d68e2c59de2d4d6453f638ca9f2f",
+  "data_size": 686072272,
+  "magnet_link": "magnet:?xt=urn:btih:a8b345498fc6d68e2c59de2d4d6453f638ca9f2f&dn=annas_archive_meta__aacid__upload_files__20240510T013257Z--20251010T000119Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__upload_records__20240627T202243Z--20251010T001759Z.jsonl.seekable.zst.torrent",
+  "group_name": "upload",
+  "btih": "6541d256bc71b9502be7955dfa13075f7d95a108",
+  "data_size": 13379600937,
+  "magnet_link": "magnet:?xt=urn:btih:6541d256bc71b9502be7955dfa13075f7d95a108&dn=annas_archive_meta__aacid__upload_records__20240627T202243Z--20251010T001759Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__upload_files__20240510T013257Z--20251027T000949Z.jsonl.seekable.zst.torrent",
+  "group_name": "upload",
+  "btih": "b57c6c59e38239248bb0bd21f894b0e8d8a468b2",
+  "data_size": 789802966,
+  "magnet_link": "magnet:?xt=urn:btih:b57c6c59e38239248bb0bd21f894b0e8d8a468b2&dn=annas_archive_meta__aacid__upload_files__20240510T013257Z--20251027T000949Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__upload_records__20240627T202243Z--20251027T124116Z.jsonl.seekable.zst.torrent",
+  "group_name": "upload",
+  "btih": "bc8413424938c10bd3ff75ce59c42cb377c64f03",
+  "data_size": 15764347878,
+  "magnet_link": "magnet:?xt=urn:btih:bc8413424938c10bd3ff75ce59c42cb377c64f03&dn=annas_archive_meta__aacid__upload_records__20240627T202243Z--20251027T124116Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__upload_files__20240510T013257Z--20260127T032626Z.jsonl.seekable.zst.torrent",
+  "group_name": "upload",
+  "btih": "a14ea82ba8877147d2e93d39ec6906c20269017f",
+  "data_size": 973739025,
+  "magnet_link": "magnet:?xt=urn:btih:a14ea82ba8877147d2e93d39ec6906c20269017f&dn=annas_archive_meta__aacid__upload_files__20240510T013257Z--20260127T032626Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__upload_records__20240627T202243Z--20260128T101159Z.jsonl.seekable.zst.torrent",
+  "group_name": "upload",
+  "btih": "4cc8892b8899ea9eb84b51be97c08b6b00b21ec4",
+  "data_size": 18696868244,
+  "magnet_link": "magnet:?xt=urn:btih:4cc8892b8899ea9eb84b51be97c08b6b00b21ec4&dn=annas_archive_meta__aacid__upload_records__20240627T202243Z--20260128T101159Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__worldcat__20231001T025039Z--20231001T235839Z.jsonl.zst.torrent",
+  "group_name": "worldcat",
+  "btih": "804b75760f7821821f5f971f619819283c5d4b83",
+  "data_size": 235268169458,
+  "magnet_link": "magnet:?xt=urn:btih:804b75760f7821821f5f971f619819283c5d4b83&dn=annas_archive_meta__aacid__worldcat__20231001T025039Z--20231001T235839Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__worldcat__20241230T203056Z--20241230T203056Z.jsonl.seekable.zst.torrent",
+  "group_name": "worldcat",
+  "btih": "867f4be0a5f17416daa9d66c441795f20acd4a1e",
+  "data_size": 276480460084,
+  "magnet_link": "magnet:?xt=urn:btih:867f4be0a5f17416daa9d66c441795f20acd4a1e&dn=annas_archive_meta__aacid__worldcat__20241230T203056Z--20241230T203056Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__worldcat__20250804T000000Z--20250804T000000Z.jsonl.seekable.zst.torrent",
+  "group_name": "worldcat",
+  "btih": "bc0d018cceec871b8c8f4e8a331bea10960b2b7d",
+  "data_size": 281575216478,
+  "magnet_link": "magnet:?xt=urn:btih:bc0d018cceec871b8c8f4e8a331bea10960b2b7d&dn=annas_archive_meta__aacid__worldcat__20250804T000000Z--20250804T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "pilimi-zlib-index-2022-06-28.torrent",
+  "group_name": "zlib",
+  "btih": "745058ed8acca6286decc7926c2e3056dc596566",
+  "data_size": 1716257483,
+  "magnet_link": "magnet:?xt=urn:btih:745058ed8acca6286decc7926c2e3056dc596566&dn=pilimi-zlib-index-2022-06-28.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "pilimi-zlib2-index-2022-08-24-fixed.torrent",
+  "group_name": "zlib",
+  "btih": "29d0c9de39f94b93b207e2c397490baadb74cd49",
+  "data_size": 2714035390,
+  "magnet_link": "magnet:?xt=urn:btih:29d0c9de39f94b93b207e2c397490baadb74cd49&dn=pilimi-zlib2-index-2022-08-24-fixed.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "pilimi-zlib2-derived.torrent",
+  "group_name": "zlib",
+  "btih": "e3ecdcf20cf35d46033c336e2fa16e629f75581a",
+  "data_size": 799571141,
+  "magnet_link": "magnet:?xt=urn:btih:e3ecdcf20cf35d46033c336e2fa16e629f75581a&dn=pilimi-zlib2-derived.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_records__20230808T014342Z--20230808T023702Z.jsonl.zst.torrent",
+  "group_name": "zlib",
+  "btih": "b9f1206a2affa540c5a16035690abdad9d04cced",
+  "data_size": 544670000,
+  "magnet_link": "magnet:?xt=urn:btih:b9f1206a2affa540c5a16035690abdad9d04cced&dn=annas_archive_meta__aacid__zlib3_records__20230808T014342Z--20230808T023702Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20230809T223215Z.jsonl.zst.torrent",
+  "group_name": "zlib",
+  "btih": "6d44d826d22264da2940bb34dfb68df522fcb8a2",
+  "data_size": 80859679,
+  "magnet_link": "magnet:?xt=urn:btih:6d44d826d22264da2940bb34dfb68df522fcb8a2&dn=annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20230809T223215Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20230906T023826Z.jsonl.zst.torrent",
+  "group_name": "zlib",
+  "btih": "41ffb0cd7d20027d7b70d6e98aeb1dbda4700acc",
+  "data_size": 96464361,
+  "magnet_link": "magnet:?xt=urn:btih:41ffb0cd7d20027d7b70d6e98aeb1dbda4700acc&dn=annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20230906T023826Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_records__20230808T014342Z--20230906T033149Z.jsonl.zst.torrent",
+  "group_name": "zlib",
+  "btih": "0aef8075cec59ef69f641acbc31e94597fcd21c8",
+  "data_size": 626735823,
+  "magnet_link": "magnet:?xt=urn:btih:0aef8075cec59ef69f641acbc31e94597fcd21c8&dn=annas_archive_meta__aacid__zlib3_records__20230808T014342Z--20230906T033149Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20231102T230936Z.jsonl.zst.torrent",
+  "group_name": "zlib",
+  "btih": "21957490b3ef211b91bae640239a7d5910fe0fdc",
+  "data_size": 123520720,
+  "magnet_link": "magnet:?xt=urn:btih:21957490b3ef211b91bae640239a7d5910fe0fdc&dn=annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20231102T230936Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_records__20230808T014342Z--20231102T230010Z.jsonl.zst.torrent",
+  "group_name": "zlib",
+  "btih": "d371894c571d88584d2e4c270a9a4f431028bbd6",
+  "data_size": 731538947,
+  "magnet_link": "magnet:?xt=urn:btih:d371894c571d88584d2e4c270a9a4f431028bbd6&dn=annas_archive_meta__aacid__zlib3_records__20230808T014342Z--20231102T230010Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20231230T013645Z.jsonl.zst.torrent",
+  "group_name": "zlib",
+  "btih": "4bdc3620d22100372eb9c93ad1bec6aec449fac5",
+  "data_size": 138240090,
+  "magnet_link": "magnet:?xt=urn:btih:4bdc3620d22100372eb9c93ad1bec6aec449fac5&dn=annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20231230T013645Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_records__20230808T014342Z--20231229T221910Z.jsonl.zst.torrent",
+  "group_name": "zlib",
+  "btih": "1237b3c6840e29bda5f25e1e742c1a12cd36712b",
+  "data_size": 1761134426,
+  "magnet_link": "magnet:?xt=urn:btih:1237b3c6840e29bda5f25e1e742c1a12cd36712b&dn=annas_archive_meta__aacid__zlib3_records__20230808T014342Z--20231229T221910Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_records__20230808T014342Z--20240322T220922Z.jsonl.zst.torrent",
+  "group_name": "zlib",
+  "btih": "61d99273bd547bf596618dbc89892d59e00fbc35",
+  "data_size": 5459635081,
+  "magnet_link": "magnet:?xt=urn:btih:61d99273bd547bf596618dbc89892d59e00fbc35&dn=annas_archive_meta__aacid__zlib3_records__20230808T014342Z--20240322T220922Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20240402T183036Z.jsonl.zst.torrent",
+  "group_name": "zlib",
+  "btih": "2b6c6039a89a1ef8dddb4f838d65f255ba8d6755",
+  "data_size": 180606028,
+  "magnet_link": "magnet:?xt=urn:btih:2b6c6039a89a1ef8dddb4f838d65f255ba8d6755&dn=annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20240402T183036Z.jsonl.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20240807T223225Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "d1a73cc95d481562b5276fdc96598c0867b390b3",
+  "data_size": 208081144,
+  "magnet_link": "magnet:?xt=urn:btih:d1a73cc95d481562b5276fdc96598c0867b390b3&dn=annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20240807T223225Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20240809T233036Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "9e0197b790bfe61880e8a905d3e2a2493b4d1cd7",
+  "data_size": 9212820362,
+  "magnet_link": "magnet:?xt=urn:btih:9e0197b790bfe61880e8a905d3e2a2493b4d1cd7&dn=annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20240809T233036Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20240823T234234Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "291e061a65ab3ac85858e424af1f76d6d8434784",
+  "data_size": 237040786,
+  "magnet_link": "magnet:?xt=urn:btih:291e061a65ab3ac85858e424af1f76d6d8434784&dn=annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20240823T234234Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20240824T040729Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "38b2c277236bee8f9b95a3ee8b9c450c39532374",
+  "data_size": 9313771209,
+  "magnet_link": "magnet:?xt=urn:btih:38b2c277236bee8f9b95a3ee8b9c450c39532374&dn=annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20240824T040729Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20241105T002105Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "0a109131ba710cec78610ab7e905a7300cfaecc1",
+  "data_size": 263996245,
+  "magnet_link": "magnet:?xt=urn:btih:0a109131ba710cec78610ab7e905a7300cfaecc1&dn=annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20241105T002105Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20241105T004017Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "d2418f0d4d567fee88410c99b7f43883e1f9997e",
+  "data_size": 10449571872,
+  "magnet_link": "magnet:?xt=urn:btih:d2418f0d4d567fee88410c99b7f43883e1f9997e&dn=annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20241105T004017Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20241217T170816Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "5b7a039609e3fb14f9a83fecd1d64f3a0d84a6de",
+  "data_size": 272021206,
+  "magnet_link": "magnet:?xt=urn:btih:5b7a039609e3fb14f9a83fecd1d64f3a0d84a6de&dn=annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20241217T170816Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20241219T113211Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "535135d768b01259f45db54ed4ea2fc7663d2c72",
+  "data_size": 15424568818,
+  "magnet_link": "magnet:?xt=urn:btih:535135d768b01259f45db54ed4ea2fc7663d2c72&dn=annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20241219T113211Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20250119T215605Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "549355e9c87459a7ece5537ee8188a176b6530e7",
+  "data_size": 279235678,
+  "magnet_link": "magnet:?xt=urn:btih:549355e9c87459a7ece5537ee8188a176b6530e7&dn=annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20250119T215605Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20250120T080203Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "97b5f1fcfaee34bbe203206f28c6c891ea84623b",
+  "data_size": 19483901515,
+  "magnet_link": "magnet:?xt=urn:btih:97b5f1fcfaee34bbe203206f28c6c891ea84623b&dn=annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20250120T080203Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20250322T160338Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "77a50ebe3ddc502383bb75e96f13621198457a37",
+  "data_size": 329610079,
+  "magnet_link": "magnet:?xt=urn:btih:77a50ebe3ddc502383bb75e96f13621198457a37&dn=annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20250322T160338Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20250322T173438Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "52cce4afbd38c3f48a67dc76599a4bba5f78dfb6",
+  "data_size": 20323522685,
+  "magnet_link": "magnet:?xt=urn:btih:52cce4afbd38c3f48a67dc76599a4bba5f78dfb6&dn=annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20250322T173438Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20250612T211738Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "7e52d37fdea3b0874ba0619e1bedee5bbb146a47",
+  "data_size": 368891996,
+  "magnet_link": "magnet:?xt=urn:btih:7e52d37fdea3b0874ba0619e1bedee5bbb146a47&dn=annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20250612T211738Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20250612T224537Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "7f03c6739ae930dd15d2965a02a468c82adb963e",
+  "data_size": 21469858725,
+  "magnet_link": "magnet:?xt=urn:btih:7f03c6739ae930dd15d2965a02a468c82adb963e&dn=annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20250612T224537Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20250827T034346Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "1853f1a7a1325bc5fe852db974c0cb1510caa481",
+  "data_size": 401912598,
+  "magnet_link": "magnet:?xt=urn:btih:1853f1a7a1325bc5fe852db974c0cb1510caa481&dn=annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20250827T034346Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20250827T043834Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "6d616d0aa7ed89a61895e981228090a5f50637be",
+  "data_size": 21704176338,
+  "magnet_link": "magnet:?xt=urn:btih:6d616d0aa7ed89a61895e981228090a5f50637be&dn=annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20250827T043834Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20251027T180442Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "9d58f39e741fc5e22abc37063f64bbb292c023ff",
+  "data_size": 429342666,
+  "magnet_link": "magnet:?xt=urn:btih:9d58f39e741fc5e22abc37063f64bbb292c023ff&dn=annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20251027T180442Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20251027T190001Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "4ecc92e621bf51996b3e4911ecc4a7fc670d8735",
+  "data_size": 21968374187,
+  "magnet_link": "magnet:?xt=urn:btih:4ecc92e621bf51996b3e4911ecc4a7fc670d8735&dn=annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20251027T190001Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20260210T050309Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "7eb57418db2d3b6bafdb1fc48114643f163145b7",
+  "data_size": 469591239,
+  "magnet_link": "magnet:?xt=urn:btih:7eb57418db2d3b6bafdb1fc48114643f163145b7&dn=annas_archive_meta__aacid__zlib3_files__20230808T051503Z--20260210T050309Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20260211T235731Z.jsonl.seekable.zst.torrent",
+  "group_name": "zlib",
+  "btih": "57a0493f9bb32271d6c9b473194dc7513355bf96",
+  "data_size": 23027372303,
+  "magnet_link": "magnet:?xt=urn:btih:57a0493f9bb32271d6c9b473194dc7513355bf96&dn=annas_archive_meta__aacid__zlib3_records__20240809T171652Z--20260211T235731Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
+{
+  "display_name": "isbn-cerlalc-2022-11-scrubbed-annas-archive.sql.zst.torrent",
+  "group_name": "aa_misc_data",
+  "btih": "792e0c4bd2aa3ee247a25f3168682cc3449f66a6",
+  "data_size": 133114419,
+  "magnet_link": "magnet:?xt=urn:btih:792e0c4bd2aa3ee247a25f3168682cc3449f66a6&dn=isbn-cerlalc-2022-11-scrubbed-annas-archive.sql.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce"
+}
