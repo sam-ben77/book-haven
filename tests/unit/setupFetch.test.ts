@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
   fetchSetupInventory,
   fetchSetupManifest,
@@ -58,6 +58,24 @@ function chunks(...pieces: string[]): ReadableStream<Uint8Array> {
       for (const piece of pieces) controller.enqueue(new TextEncoder().encode(piece))
       controller.close()
     }
+  })
+}
+
+/** Freeze the clock and hand the one-second retry timer to the test. */
+function holdRetryTimer(): Promise<() => void> {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2020-01-02T00:00:00Z'))
+  const schedule = globalThis.setTimeout
+  return new Promise((resolve) => {
+    const spy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((
+      callback: () => void,
+      ms?: number
+    ) => {
+      if (ms !== 1000) return schedule(callback, ms)
+      resolve(callback)
+      return undefined
+    }) as unknown as typeof setTimeout)
+    onTestFinished(() => spy.mockRestore())
   })
 }
 
@@ -413,6 +431,49 @@ describe('setup manifest URL and response validation', () => {
     await expect(manifest()).resolves.toBe(join(directory, `${HASH}.torrent`))
     expect(Date.now() - started).toBeGreaterThanOrEqual(990)
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([REPLAY, REPLAY])
+  })
+
+  it('retries even when the timer ends before the clock reaches the end of the cooldown', async () => {
+    const retry = holdRetryTimer()
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '1' } }))
+      .mockResolvedValueOnce(new Response(MANIFEST))
+    const result = manifest()
+    const fire = await retry
+    vi.setSystemTime(Date.now() + 999)
+    fire()
+    await expect(result).resolves.toBe(join(directory, `${HASH}.torrent`))
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps a longer cooldown that another request set during the retry delay', async () => {
+    const retry = holdRetryTimer()
+    const limited = (seconds: string): Response =>
+      new Response(null, { status: 429, headers: { 'Retry-After': seconds } })
+    const respond: ((response: Response) => void)[] = []
+    const bothRequested = new Promise<void>((resolve) => {
+      fetchMock.mockImplementation(
+        () =>
+          new Promise<Response>((answer) => {
+            respond.push(answer)
+            if (respond.length === 2) resolve()
+          })
+      )
+    })
+    const results = ['a', 'b'].map((name) =>
+      fetchSetupManifest(HASH, join(directory, name), signal(), undefined, REPLAY).catch(
+        (error: unknown) => error
+      )
+    )
+    await bothRequested
+    const longLimit = Date.now() + 120_000
+    respond[0](limited('1'))
+    const fire = await retry
+    respond[1](limited('120'))
+    await Promise.race(results)
+    fire()
+    for (const error of await Promise.all(results)) expect(setupRateLimitedUntil(error)).toBe(longLimit)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('does not retry a long rate limit or contact a cooled-down host on the next request', async () => {

@@ -179,6 +179,8 @@ async function fetchResponse(endpoint: Endpoint, signal: AbortSignal): Promise<R
       if (!canRetry) throw new SetupHttpError(response.status, retryAt)
       retries++
       await wait(ms, signal)
+      // Timers can fire slightly early, so lift this request's own cooldown explicitly.
+      if (cooldowns.get(origin)?.until === retryAt) cooldowns.delete(origin)
       continue
     }
     if (!REDIRECT.has(response.status)) throw new SetupHttpError(response.status)
