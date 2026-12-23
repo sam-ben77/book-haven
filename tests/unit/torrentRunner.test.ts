@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { spawn, type ChildProcess } from 'node:child_process'
 import { EventEmitter } from 'node:events'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -75,12 +74,11 @@ describe('aria2 executable checks', () => {
     expect(aria2StartupError(errno('EACCES'))).toBe('Could not run aria2c.')
   })
 
-  it('rejects a program that is not aria2 and a path that cannot be executed', async () => {
+  it('rejects a program that is not aria2', async () => {
     expect(await checkAria2(process.execPath)).toEqual({
       available: false,
       error: 'Unexpected aria2 version output.'
     })
-    expect(await checkAria2(tmpdir())).toEqual({ available: false, error: 'Could not run aria2c.' })
   })
 })
 

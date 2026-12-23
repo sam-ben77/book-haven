@@ -226,7 +226,7 @@ describe('settings', () => {
     symlinkSync(folder, link)
     main.choose(link)
     await expect(main.invoke('settings:choose-directory', 'downloads')).resolves.toMatchObject({
-      downloadDirectory: realpathSync(folder),
+      downloadDirectory: realpathSync.native(folder),
       databaseDirectory: main.userData
     })
     expect(main.dialog.showOpenDialog.mock.calls[0][1]).toMatchObject({

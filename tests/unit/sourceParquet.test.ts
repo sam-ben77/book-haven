@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { DuckDBConnection, DuckDBInstance, DuckDBResult } from '@duckdb/node-api'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { openCatalog } from '../../src/main/services/catalog'
-import { withSourceInput } from '../../src/main/services/sourceInputFile'
+import { withSourceInput, type SourceInputFile } from '../../src/main/services/sourceInputFile'
 import { readSourceParquet } from '../../src/main/services/sourceParquet'
 import { importSourceFile } from '../../src/main/services/sourceRecords'
 
@@ -56,7 +56,7 @@ describe('Parquet sources', () => {
     ])
   })
 
-  it.each(['records.csv', 'records[1].parquet', 'records*.parquet'])(
+  it.each(['records.csv', 'records[1].parquet'])(
     'rejects the path %s before opening it as Parquet',
     async (name) => {
       const other = join(root, name)
@@ -64,6 +64,16 @@ describe('Parquet sources', () => {
       await expect(readRows('starter', other)).rejects.toThrow('Select a local .parquet file')
     }
   )
+
+  // Windows cannot store these names, so the reader gets the path directly.
+  it.each(['records*.parquet', 'records?.parquet'])('rejects the wildcard path %s', async (name) => {
+    const check = vi.fn()
+    const file = { path: join(root, name), check } as unknown as SourceInputFile
+    await expect(readSourceParquet(file, 'starter', signal()).next()).rejects.toThrow(
+      'Select a local .parquet file'
+    )
+    expect(check).not.toHaveBeenCalled()
+  })
 
   it('reports a Parquet file without the expected columns', async () => {
     await writeParquet('SELECT 1 AS unrelated')

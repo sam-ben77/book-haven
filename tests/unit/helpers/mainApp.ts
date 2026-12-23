@@ -52,7 +52,7 @@ const cleanups: (() => void)[] = []
 
 /** Loads a fresh copy of the main process entry against a fake Electron and fake worker clients. */
 export async function startApp({ packaged = false, primary = true, devUrl }: StartOptions = {}) {
-  const userData = realpathSync(mkdtempSync(join(tmpdir(), 'bh-main-')))
+  const userData = realpathSync.native(mkdtempSync(join(tmpdir(), 'bh-main-')))
   cleanups.push(() => rmSync(userData, { recursive: true, force: true }))
   const windows: FakeWindow[] = []
   const handlers = new Map<string, Listener>()
