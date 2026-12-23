@@ -124,6 +124,20 @@ describe('SettingsStore', () => {
     }
   )
 
+  it('rejects an unknown directory kind', () => {
+    expect(() => store.setDirectory('cache' as 'database', root)).toThrow('Invalid directory kind')
+    expect(readdirSync(root)).toEqual([])
+  })
+
+  it('does not write settings that it could not read back', () => {
+    const saved = JSON.stringify({ databaseDirectory: join(root, 'a'.repeat(1024 * 1024 - 200)) })
+    writeFileSync(file, saved)
+    expect(store.get().databaseDirectory).toHaveLength(join(root, 'a').length + 1024 * 1024 - 201)
+    expect(() => store.update(customTransfer)).toThrow('too large to save')
+    expect(readFileSync(file, 'utf8')).toBe(saved)
+    expect(readdirSync(root)).toEqual(['settings.json'])
+  })
+
   it('does not replace a non-file settings path', () => {
     mkdirSync(file)
     expect(store.get()).toMatchObject(defaultTransfer)

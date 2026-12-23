@@ -7,7 +7,7 @@ import { expect, it } from 'vitest'
 import { openCatalog } from '../../src/main/services/catalog'
 import { DownloadQueue } from '../../src/main/services/downloads'
 import { openInventory } from '../../src/main/services/inventory'
-import { migrate } from '../../src/main/services/migrations'
+import { migrate, openDatabase } from '../../src/main/services/migrations'
 
 const version = (db: Database.Database): unknown => db.pragma('user_version', { simple: true })
 
@@ -39,6 +39,29 @@ it('applies only pending steps and rolls a failed step back', () => {
     expect(() => migrate(db, [first])).toThrow('newer version')
   } finally {
     db.close()
+  }
+})
+
+it('closes the database when it cannot be opened completely', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bh-migrate-'))
+  const path = join(dir, 'broken.db')
+  let opened: Database.Database | undefined
+  try {
+    expect(() =>
+      openDatabase(path, [
+        (db) => {
+          opened = db
+          throw new Error('broken step')
+        }
+      ])
+    ).toThrow('broken step')
+    expect(opened?.open).toBe(false)
+    const db = openDatabase(path, [], 'FULL')
+    expect(version(db)).toBe(0)
+    expect(db.pragma('synchronous', { simple: true })).toBe(2)
+    db.close()
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
   }
 })
 

@@ -25,6 +25,7 @@ function create(ready: () => Promise<unknown> = () => Promise.resolve()): Search
     `import { parentPort } from 'node:worker_threads'
     parentPort.on('message', ({ id, args: [query, page] }) => {
       if (query === 'crash') process.exit(1)
+      if (query === 'throw') throw new Error('broken search')
       if (query === 'hang') return
       parentPort.postMessage(query === 'bad' ? { id, message: 'Invalid book query' } : { id, page: { books: [], total: 7, page } })
     })`
@@ -39,6 +40,16 @@ it('returns pages, reports search errors and restarts after a crash', async () =
   await expect(search.search('catalog', 'bad', 0, {})).rejects.toThrow('Invalid book query')
   await expect(search.search('library', 'crash', 0, {})).rejects.toThrow('stopped unexpectedly')
   await expect(search.search('library', 'x', 0, {})).resolves.toMatchObject({ total: 7 })
+})
+
+it('logs an uncaught worker error and ends the search it interrupted', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  const search = create()
+  await expect(search.search('catalog', 'throw', 0, {})).rejects.toThrow('stopped unexpectedly')
+  expect(log).toHaveBeenCalledWith(
+    'Book Haven search worker:',
+    expect.objectContaining({ message: 'broken search' })
+  )
 })
 
 it('does not search before the catalog is ready and ends pending searches on close', async () => {
