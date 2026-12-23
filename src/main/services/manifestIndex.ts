@@ -32,6 +32,11 @@ export function parseManifest(bytes: Buffer, expectedBtih: string): ManifestFile
   return inspectManifest(bytes, expectedBtih, false).files.map(({ index, size, md5 }) => ({ index, size, md5 }))
 }
 
+/** A hash cache authenticates the info dictionary, not outer fields such as trackers. */
+export function infoOnlyManifest(bytes: Buffer, expectedBtih: string): Buffer {
+  return Buffer.concat([Buffer.from('d4:info'), inspectManifest(bytes, expectedBtih, false).infoBytes, Buffer.from('e')])
+}
+
 /** Keep exact info bytes, but omit unneeded root fields such as web seeds. */
 export function prepareTransferManifest(bytes: Buffer, expectedBtih: string): { files: IndexedFile[]; bytes: Buffer; pieceLength: number } {
   const { files, transferBytes, pieceLength } = inspectManifest(bytes, expectedBtih, true)
@@ -43,7 +48,7 @@ export function inspectLocalManifest(bytes: Buffer): { btih: string; name: strin
   return inspectManifest(bytes, undefined, false)
 }
 
-function inspectManifest(bytes: Buffer, expectedBtih: string | undefined, transfer: boolean): { btih: string; name: string; files: IndexedFile[]; transferBytes?: Buffer; pieceLength: number } {
+function inspectManifest(bytes: Buffer, expectedBtih: string | undefined, transfer: boolean): { btih: string; name: string; files: IndexedFile[]; infoBytes: Buffer; transferBytes?: Buffer; pieceLength: number } {
   if (expectedBtih !== undefined && !/^[a-f0-9]{40}$/i.test(expectedBtih)) throw new Error('Invalid expected infohash.')
   if (!Buffer.isBuffer(bytes) || bytes.length === 0 || bytes.length > MAX_BYTES) throw new Error('Invalid manifest size.')
   let pos = 0
@@ -155,7 +160,8 @@ function inspectManifest(bytes: Buffer, expectedBtih: string | undefined, transf
     add(length, [name])
   }
   if (Math.ceil(total / pieceLength) !== pieces.length / 20) return invalid()
-  return { btih, name: name.toString('utf8'), files: result, pieceLength, transferBytes: transfer ? transferEnvelope(root, bytes.subarray(infoStart, infoEnd)) : undefined }
+  const infoBytes = bytes.subarray(infoStart, infoEnd)
+  return { btih, name: name.toString('utf8'), files: result, pieceLength, infoBytes, transferBytes: transfer ? transferEnvelope(root, infoBytes) : undefined }
 }
 
 function checkTransferComponent(value: Value | undefined): void {

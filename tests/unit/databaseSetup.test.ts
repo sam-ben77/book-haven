@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { expect, it, vi } from 'vitest'
 import { DatabaseSetup } from '../../src/main/services/databaseSetup'
 import { openCatalog, searchCatalogPage } from '../../src/main/services/catalog'
-import { openInventory } from '../../src/main/services/inventory'
+import { importInventory, openInventory, parseInventory } from '../../src/main/services/inventory'
 import { importLibgenTable } from '../../src/main/services/libgenImport'
 import { metadataShardFileName } from '../../src/main/services/metadataTransfer'
 import { STARTER_INPUTS } from '../../src/main/services/starter'
@@ -27,7 +27,7 @@ it('uses local inventory, imports only the selected shard, and skips completed w
     await writeFile(inventoryPath, JSON.stringify([{ btih, display_name: release, group_name: 'aa_derived_mirror_metadata', data_size: payload.length, is_metadata: false }]))
     const fetchInventory = vi.fn(async (_directory: string, _signal: AbortSignal, progress?: (bytes: number, total: number | null) => void) => {
       progress?.(100, 100)
-      return inventoryPath
+      return { path: inventoryPath, source: 'live' as const }
     })
     const fetchManifest = vi.fn(async () => { throw new Error('No network allowed in fixture.') })
     const download = vi.fn(async (shard, root: string) => {
@@ -38,7 +38,7 @@ it('uses local inventory, imports only the selected shard, and skips completed w
     const updates: (SetupProgress | null)[] = []
     const deps = { inventory, catalog, directory, rates: () => ({ downloadKiBps: 0, uploadKiBps: 0 }), fetchInventory, fetchManifest, download, importReserve: 0n }
     const setup = new DatabaseSetup(deps, (update) => updates.push(update))
-    expect(await setup.fetchInventory()).toEqual({ count: 1 })
+    expect(await setup.fetchInventory()).toEqual({ count: 1, source: 'live' })
     expect(updates).toContainEqual(expect.objectContaining({ phase: 'inventory', bytes: 100, totalBytes: 100 }))
     // Simulate a verified current manifest index without a production-sized corpus.
     inventory.exec(`CREATE TABLE manifest_metadata (btih, file_index, name);
@@ -170,7 +170,7 @@ it('checkpoints the starter profile by input and syncs only exact catalog manife
       catalog.prepare('INSERT OR IGNORE INTO books VALUES (?,?,?,?,?,?,?,?)').run('fixture', 'Fixture', '', '', '', 'txt', '', paths)
       return { records: 1, inserted: 1 }
     })
-    const fetchInventory = vi.fn(async () => inventoryPath), fetchManifest = vi.fn(async () => torrent)
+    const fetchInventory = vi.fn(async () => ({ path: inventoryPath, source: 'live' as const })), fetchManifest = vi.fn(async () => torrent)
     const deps = { catalog, inventory, directory, rates: () => ({ uploadKiBps: 0, downloadKiBps: 0 }), importReserve: 0n, downloadStarter, importStarter, fetchInventory, fetchManifest }
     const report = vi.fn()
     const setup = new DatabaseSetup(deps, report)
@@ -215,6 +215,86 @@ it('selects book shards and source tables from the current release, excluding du
     const setup = new DatabaseSetup({ inventory, catalog, directory, rates: () => ({ downloadKiBps: 0, uploadKiBps: 0 }) }, () => undefined)
     expect(setup.overview().shards.map(({ btih, index }) => [btih, index])).toEqual([[newer, 42], [newer, 50]])
   } finally { catalog.close(); inventory.close(); await rm(directory, { recursive: true, force: true }) }
+})
+
+it('syncs using the real bundled inventory when the live origin is unavailable', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'book-haven-bundled-'))
+  const catalog = openCatalog(':memory:'), inventory = openInventory(':memory:')
+  const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 404 }))
+  vi.stubGlobal('fetch', fetchMock)
+  try {
+    const bundledInventoryPath = resolve('torrents.json')
+    const setup = new DatabaseSetup({ catalog, inventory, directory, bundledInventoryPath,
+      rates: () => ({ uploadKiBps: 0, downloadKiBps: 0 }) }, () => undefined)
+    expect(await setup.syncBookManifests()).toMatchObject({ inventorySource: 'bundled', indexed: 0, failed: 0, paused: false })
+    expect(inventory.prepare('SELECT count(*) AS count FROM releases').get()).toEqual({ count: parseInventory(await readFile(bundledInventoryPath)).length })
+    expect(fetchMock).toHaveBeenCalledOnce()
+  } finally { vi.unstubAllGlobals(); catalog.close(); inventory.close(); await rm(directory, { recursive: true, force: true }) }
+})
+
+it('keeps an existing remote inventory, including obsolete releases, on snapshot fallback', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'book-haven-stale-'))
+  const catalog = openCatalog(':memory:'), inventory = openInventory(':memory:')
+  try {
+    const path = join(directory, 'torrents.json')
+    const record = { btih, display_name: release, group_name: 'zlib', data_size: 1, is_metadata: false }
+    await writeFile(path, JSON.stringify([{ ...record, obsolete: true }]))
+    importInventory(inventory, path)
+    await writeFile(path, JSON.stringify([record]))
+    const setup = new DatabaseSetup({ catalog, inventory, directory, rates: () => ({ uploadKiBps: 0, downloadKiBps: 0 }),
+      fetchInventory: async () => ({ path, source: 'bundled' }) }, () => undefined)
+    expect(await setup.fetchInventory()).toEqual({ count: 1, source: 'existing' })
+    expect(inventory.prepare('SELECT obsolete FROM release_sources').get()).toEqual({ obsolete: 1 })
+  } finally { catalog.close(); inventory.close(); await rm(directory, { recursive: true, force: true }) }
+})
+
+it('rechecks the snapshot digest on the exact bytes being saved to the database', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'book-haven-pin-import-'))
+  const catalog = openCatalog(':memory:'), inventory = openInventory(':memory:')
+  try {
+    const path = join(directory, 'torrents.json')
+    const record = { btih, display_name: release, group_name: 'zlib', data_size: 1, is_metadata: false }
+    const sha256 = createHash('sha256').update(JSON.stringify([record])).digest('hex')
+    await writeFile(path, JSON.stringify([{ ...record, display_name: 'changed.torrent' }]))
+    const setup = new DatabaseSetup({ catalog, inventory, directory, rates: () => ({ uploadKiBps: 0, downloadKiBps: 0 }),
+      fetchInventory: async () => ({ path, source: 'bundled', sha256 }) }, () => undefined)
+    await expect(setup.fetchInventory()).rejects.toThrow('snapshot changed before import')
+    expect(inventory.prepare('SELECT count(*) AS count FROM releases').get()).toEqual({ count: 0 })
+  } finally { catalog.close(); inventory.close(); await rm(directory, { recursive: true, force: true }) }
+})
+
+it('pauses a rate-limited manifest batch and keeps its unprocessed hints for the next run', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'book-haven-rate-limit-'))
+  const catalog = openCatalog(':memory:'), inventory = openInventory(':memory:')
+  const fetchMock = vi.fn<typeof fetch>()
+  vi.stubGlobal('fetch', fetchMock)
+  vi.useFakeTimers({ toFake: ['Date'] })
+  const now = new Date('2027-01-03T00:00:00Z')
+  vi.setSystemTime(now)
+  try {
+    const sources = ['one', 'two'].map((name) => {
+      const info = `d6:lengthi1e4:name${name.length}:${name}12:piece lengthi16384e6:pieces20:${'p'.repeat(20)}e`
+      const hash = createHash('sha1').update(info).digest('hex')
+      const url = `https://annas-archive.gl/dyn/small_file/torrents/external/group/${name}.torrent`
+      inventory.prepare('INSERT INTO releases VALUES (?, ?, ?, 0, 1)').run(hash, `${name}.torrent`, 'group')
+      inventory.prepare('INSERT INTO release_sources VALUES (?, ?, 0)').run(hash, url)
+      catalog.prepare('INSERT INTO books VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(hash, name, '', '', '', 'txt', '', JSON.stringify([`${name}.torrent`]))
+      return { hash, url, bytes: `d4:info${info}e` }
+    })
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '120' } }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    const setup = new DatabaseSetup({ catalog, inventory, directory, rates: () => ({ uploadKiBps: 0, downloadKiBps: 0 }) }, () => undefined)
+    expect(await setup.syncBookManifests()).toMatchObject({ paused: true, indexed: 0, failed: 1, discoveryPending: true, rateLimitedUntil: +now + 120_000 })
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    vi.setSystemTime(+now + 120_001)
+    // Both manifests are now available locally; neither request should need HTTPS.
+    const cache = join(directory, 'setup-cache', 'manifests')
+    await mkdir(cache, { recursive: true })
+    for (const { hash, bytes } of sources) await writeFile(join(cache, `${hash}.torrent`), bytes)
+    expect(await setup.syncBookManifests()).toMatchObject({ paused: false, indexed: 2, failed: 0 })
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  } finally { vi.useRealTimers(); vi.unstubAllGlobals(); catalog.close(); inventory.close(); await rm(directory, { recursive: true, force: true }) }
 })
 
 it('reads only the bounded numeric portion of aria2 progress', () => {

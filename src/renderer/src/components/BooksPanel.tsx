@@ -7,6 +7,7 @@ import { EmptyState, PageHeading } from '@/components/PageElements'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { bookLanguages } from '@shared/bookLanguages'
+import { manifestCooldownNotice } from '@/lib/setupNotices'
 import { BOOK_PAGE_SIZE, BOOK_SELECTION_LIMIT, type BookPage, type BookResolution, type LibraryOptions } from '@shared/inventory'
 
 const displayLanguage = new Intl.DisplayNames(['en'], { type: 'language', fallback: 'code' })
@@ -105,7 +106,9 @@ export function BooksPanel({ mode, active, revision, bookCount, onNavigate }: {
       if (findMissing) {
         const found = await window.databaseSetup.syncBookManifests(bookId)
         if (!found) return
-        if (!found.indexed) setNotice(found.failed ? 'Could not get the download information. Try again later.' : 'No new download information was found for this book.')
+        if (found.rateLimitedUntil !== undefined) setNotice(manifestCooldownNotice(found.rateLimitedUntil))
+        else if (found.inventoryWarning || found.manifestWarning) setNotice(found.inventoryWarning || found.manifestWarning || '')
+        else if (!found.indexed) setNotice(found.failed ? 'Could not get the download information. Try again later.' : 'No new download information was found for this book.')
       }
       const result = await window.catalog.resolve(bookId)
       setResolved({ id: bookId, result })

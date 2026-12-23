@@ -2,15 +2,16 @@
 import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchSetupInventory, fetchSetupManifest, SETUP_INVENTORY_URL } from '../../src/main/services/setupFetch'
+import { fetchSetupInventory, fetchSetupManifest, SETUP_INVENTORY_URL, SNAPSHOT_INVENTORY_URL, BUNDLED_INVENTORY_SHA256, setupRateLimitedUntil } from '../../src/main/services/setupFetch'
 
 const INVENTORY_URL = 'https://web.archive.org/web/20261210013814id_/https://annas-archive.gl/dyn/torrents.json'
 const METADATA_HASH = '2eafbb69cd213f597171e73d58fa5b6d162c8248'
 const METADATA_URL = 'https://web.archive.org/web/20261210000000id_/https://annas-archive.gl/dyn/small_file/torrents/other_aa/aa_derived_mirror_metadata/aa_derived_mirror_metadata_20260208.torrent'
 const SOURCE = 'https://annas-archive.gl/dyn/small_file/torrents/external/libgen_li_fic/test.is,zlib.torrent'
 const REPLAY = `https://web.archive.org/web/20261210000000id_/${SOURCE}`
+const BUNDLED = resolve('torrents.json')
 const INFO = `d4:name4:test6:lengthi3e12:piece lengthi16e6:pieces20:${'x'.repeat(20)}e`
 const HASH = createHash('sha1').update(INFO).digest('hex')
 const MANIFEST = `d4:info${INFO}e`
@@ -52,11 +53,12 @@ describe('setup inventory and known metadata pins', () => {
     fetchMock.mockResolvedValueOnce(new Response(inventory('first.torrent')))
       .mockResolvedValueOnce(new Response(inventory('latest.torrent')))
     const progress = vi.fn()
-    const path = await fetchSetupInventory(directory, signal(), progress)
-    expect(path).toBe(join(directory, 'torrents.live.json'))
+    const result = await fetchSetupInventory(directory, signal(), progress)
+    const path = result.path
+    expect(result).toEqual({ path: join(directory, 'torrents.live.json'), source: 'live' })
     expect(await readFile(path, 'utf8')).toBe(inventory('first.torrent'))
     expect(progress).toHaveBeenLastCalledWith(Buffer.byteLength(inventory('first.torrent')), null)
-    await expect(fetchSetupInventory(directory, signal())).resolves.toBe(path)
+    await expect(fetchSetupInventory(directory, signal())).resolves.toEqual(result)
     expect(await readFile(path, 'utf8')).toBe(inventory('latest.torrent'))
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([SETUP_INVENTORY_URL, SETUP_INVENTORY_URL])
     expect(await readdir(directory)).toEqual(['torrents.live.json'])
@@ -64,23 +66,59 @@ describe('setup inventory and known metadata pins', () => {
 
   it('requests the exact archive pin on live failure and refuses to publish a substituted pin', async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: 'https://localhost/dyn/torrents.json' } }))
+      .mockResolvedValueOnce(new Response(inventory('substituted mirror.torrent')))
       .mockResolvedValueOnce(new Response(inventory('substituted.torrent')))
     await expect(fetchSetupInventory(directory, signal())).rejects.toThrow(/inventory SHA-256 mismatch/)
     expect(fetchMock.mock.calls.map(([url, options]) => [url, options?.redirect])).toEqual([
-      [SETUP_INVENTORY_URL, 'manual'], [INVENTORY_URL, 'manual']
+      [SETUP_INVENTORY_URL, 'manual'], [SNAPSHOT_INVENTORY_URL, 'manual'], [INVENTORY_URL, 'manual']
     ])
     expect(await readdir(directory)).toEqual([])
   })
 
-  it('does not replace an existing live cache when both new responses fail validation', async () => {
+  it('uses the last successful live cache without replacing it when a refresh fails', async () => {
     const live = join(directory, 'torrents.live.json')
     await writeFile(live, inventory('existing.torrent'))
-    fetchMock.mockResolvedValueOnce(new Response('[{}]')).mockResolvedValueOnce(new Response(inventory('bad pin.torrent')))
-    await expect(fetchSetupInventory(directory, signal())).rejects.toMatchObject({ cause: expect.objectContaining({
-      errors: [expect.objectContaining({ message: 'Inventory contains an invalid release.' }), expect.any(Error)]
-    }) })
+    fetchMock.mockResolvedValueOnce(new Response('[{}]'))
+    await expect(fetchSetupInventory(directory, signal(), undefined, BUNDLED)).resolves.toEqual({ path: live, source: 'cached' })
+    expect(fetchMock).toHaveBeenCalledOnce()
     expect(await readFile(live, 'utf8')).toBe(inventory('existing.torrent'))
     expect(await readdir(directory)).toEqual(['torrents.live.json'])
+  })
+
+  it('uses the real bundled snapshot after a live 404 without contacting Wayback', async () => {
+    const bytes = await readFile(BUNDLED)
+    expect(createHash('sha256').update(bytes).digest('hex')).toBe(BUNDLED_INVENTORY_SHA256)
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }))
+    await expect(fetchSetupInventory(directory, signal(), undefined, BUNDLED)).resolves.toEqual({ path: BUNDLED, source: 'bundled', sha256: BUNDLED_INVENTORY_SHA256 })
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it('rejects invalid caches and bundled bytes, then verifies an independent mirror', async () => {
+    const corrupt = join(directory, 'bundled.json')
+    await writeFile(corrupt, inventory('tampered.torrent'))
+    await writeFile(join(directory, 'torrents.live.json'), '[{}]')
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(new Uint8Array(await readFile(BUNDLED))))
+    const result = await fetchSetupInventory(directory, signal(), undefined, corrupt)
+    expect(result).toEqual({ path: join(directory, 'torrents.snapshot.json'), source: 'mirror', sha256: BUNDLED_INVENTORY_SHA256 })
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([SETUP_INVENTORY_URL, SNAPSHOT_INVENTORY_URL])
+    expect(createHash('sha256').update(await readFile(result.path)).digest('hex')).toBe(BUNDLED_INVENTORY_SHA256)
+  })
+
+  it('reports the original 404 and the archived 429 with local import advice', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-01-01T00:00:00Z'))
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '120' } }))
+    await expect(fetchSetupInventory(directory, signal())).rejects.toThrow(/Import a local torrents.json.*Live:.*404.*Wayback snapshot:.*429/)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    vi.setSystemTime(new Date('2027-01-01T00:03:00Z'))
+    // Expire the in-process cooldown so it does not affect the other fixtures.
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    await expect(fetchSetupInventory(directory, signal())).rejects.toThrow(/Wayback snapshot:.*404/)
   })
 
   it('does not fall back when live inventory is paused', async () => {
@@ -105,15 +143,15 @@ describe('setup inventory and known metadata pins', () => {
       const signal = options!.signal!
       signal.addEventListener('abort', () => reject(signal.reason), { once: true })
       started()
-    })).mockResolvedValueOnce(new Response(inventory('bad pin.torrent')))
+    })).mockResolvedValueOnce(new Response(null, { status: 404 })).mockResolvedValueOnce(new Response(inventory('bad pin.torrent')))
     const done = expect(fetchSetupInventory(directory, signal())).rejects.toMatchObject({ cause: expect.objectContaining({
-      errors: [expect.objectContaining({ name: 'TimeoutError' }), expect.objectContaining({ message: 'Setup inventory SHA-256 mismatch.' })]
+      errors: [expect.objectContaining({ name: 'TimeoutError' }), expect.any(Error), expect.any(Error), expect.objectContaining({ message: 'Setup inventory SHA-256 mismatch.' })]
     }) })
     await requested
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([SETUP_INVENTORY_URL])
     await vi.advanceTimersByTimeAsync(30_000)
     await done
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([SETUP_INVENTORY_URL, INVENTORY_URL])
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([SETUP_INVENTORY_URL, SNAPSHOT_INVENTORY_URL, INVENTORY_URL])
     expect(await readdir(directory)).toEqual([])
   })
 
@@ -126,8 +164,8 @@ describe('setup inventory and known metadata pins', () => {
 
   it('uses an approved current inventory link even for the former reference hash', async () => {
     fetchMock.mockResolvedValueOnce(new Response('unrelated bytes')).mockResolvedValueOnce(new Response('unrelated bytes'))
-    await expect(fetchSetupManifest(METADATA_HASH, directory, signal(), undefined, SOURCE)).rejects.toThrow('Live and archived setup manifest downloads failed')
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([SOURCE, REPLAY])
+    await expect(fetchSetupManifest(METADATA_HASH, directory, signal(), undefined, SOURCE)).rejects.toThrow('Could not download the verified torrent manifest')
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([SOURCE, REPLAY, `https://itorrents.net/torrent/${METADATA_HASH.toUpperCase()}.torrent`])
     expect(await readdir(directory)).toEqual([])
   })
 
@@ -135,7 +173,7 @@ describe('setup inventory and known metadata pins', () => {
     await writeFile(join(directory, 'torrents.json'), JSON.stringify([{ btih: HASH, url: SOURCE }]))
     await expect(fetchSetupManifest(HASH, directory, signal())).rejects.toThrow(/inventory SHA-256 mismatch/)
     await expect(fetchSetupInventory(directory, signal())).rejects.toThrow(/inventory SHA-256 mismatch/)
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([SETUP_INVENTORY_URL])
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([SETUP_INVENTORY_URL, SNAPSHOT_INVENTORY_URL])
     expect(await readdir(directory)).toEqual(['torrents.json'])
   })
 })
@@ -225,10 +263,63 @@ describe('setup manifest URL and response validation', () => {
     fetchMock.mockImplementation(async () => new Response(null, { status: 302, headers: { location: REPLAY } }))
     await expect(manifest()).rejects.toThrow(/too many.*redirects/i)
     expect(fetchMock).toHaveBeenCalledTimes(6)
-    fetchMock.mockResolvedValueOnce(new Response('unavailable', { status: 503 }))
+    fetchMock.mockImplementation(async () => new Response('unavailable', { status: 503 }))
     await expect(manifest()).rejects.toThrow(/HTTP 503/)
+    expect(fetchMock).toHaveBeenCalledTimes(9)
     fetchMock.mockResolvedValueOnce(new Response('partial', { status: 206 }))
     await expect(manifest()).rejects.toThrow(/HTTP 206/)
+    expect(await readdir(directory)).toEqual([])
+  })
+
+  it('uses a hash-addressed HTTPS cache only after the primary manifest sources fail, stripping untrusted outer fields', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(`d7:comment6:mirror4:info${INFO}e`))
+    const path = await fetchSetupManifest(HASH, directory, signal(), undefined, SOURCE)
+    expect(await readFile(path, 'utf8')).toBe(MANIFEST)
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([SOURCE, REPLAY, `https://itorrents.net/torrent/${HASH.toUpperCase()}.torrent`])
+  })
+
+  it('rejects a hash-cache manifest with the wrong infohash', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(MANIFEST.replace('4:test', '4:fake')))
+    await expect(fetchSetupManifest(HASH, directory, signal(), undefined, SOURCE)).rejects.toThrow(/itorrents.net: Torrent infohash mismatch/)
+    expect(await readdir(directory)).toEqual([])
+  })
+
+  it('retries a short Retry-After delay and recovers without switching resources', async () => {
+    const started = Date.now()
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '1' } }))
+      .mockResolvedValueOnce(new Response(MANIFEST))
+    await expect(manifest()).resolves.toBe(join(directory, `${HASH}.torrent`))
+    expect(Date.now() - started).toBeGreaterThanOrEqual(990)
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([REPLAY, REPLAY])
+  })
+
+  it('does not retry a long rate limit or contact a cooled-down host on the next request', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const now = new Date('2027-01-02T00:00:00Z')
+    vi.setSystemTime(now)
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': new Date(+now + 120_000).toUTCString() } }))
+    const error = await manifest().catch((error: unknown) => error)
+    expect(setupRateLimitedUntil(error)).toBe(+now + 120_000)
+    await expect(manifest()).rejects.toThrow(/429/)
+    expect(fetchMock).toHaveBeenCalledOnce()
+    vi.setSystemTime(+now + 120_001)
+    fetchMock.mockResolvedValueOnce(new Response(MANIFEST))
+    await expect(manifest()).resolves.toBe(join(directory, `${HASH}.torrent`))
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('cancels a pending retry promptly', async () => {
+    const caller = new AbortController()
+    fetchMock.mockImplementationOnce(async () => {
+      setTimeout(() => caller.abort(new Error('paused during backoff')), 20)
+      return new Response(null, { status: 503 })
+    })
+    await expect(fetchSetupManifest(HASH, directory, caller.signal, undefined, REPLAY)).rejects.toThrow('paused during backoff')
+    expect(fetchMock).toHaveBeenCalledOnce()
     expect(await readdir(directory)).toEqual([])
   })
 
@@ -255,7 +346,7 @@ describe('setup manifest URL and response validation', () => {
     const body = new ReadableStream({
       start(controller) { controller.enqueue(new Uint8Array(32_000_001)); controller.close() }
     })
-    fetchMock.mockRejectedValueOnce(new Error('live unavailable')).mockResolvedValueOnce(new Response(body))
+    fetchMock.mockRejectedValueOnce(new Error('live unavailable')).mockRejectedValueOnce(new Error('mirror unavailable')).mockResolvedValueOnce(new Response(body))
     await expect(fetchSetupInventory(directory, signal())).rejects.toThrow(/size limit/)
     expect(await readdir(directory)).toEqual([])
   })

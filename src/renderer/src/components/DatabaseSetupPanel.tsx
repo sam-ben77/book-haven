@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button'
 import { PageHeading, ToolRow } from '@/components/PageElements'
 import { useActivity } from '@/lib/activity'
 import { ManualDatabaseTools } from '@/components/ManualDatabaseTools'
-import { sourceFormats, type ManifestSyncResult, type SetupOverview, type SetupProfile, type SetupShard, type SourceFormat } from '@shared/databaseSetup'
+import { sourceFormats, type InventorySource, type ManifestSyncResult, type SetupOverview, type SetupProfile, type SetupShard, type SourceFormat } from '@shared/databaseSetup'
+import { manifestCooldownNotice } from '@/lib/setupNotices'
 
 const sizes = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 })
 const gb = (bytes: number): string => `${sizes.format(bytes / 1e9)} GB`
@@ -18,8 +19,24 @@ const pipeline = [
 const tabClass = 'flex min-w-0 items-center justify-center gap-2 rounded-md px-2 py-2 text-center text-sm font-semibold text-muted-foreground hover:bg-accent data-active:bg-gold-wash data-active:text-gold-ink sm:px-3'
 const localImportHint = 'Add searchable book records from a file already on your computer.'
 
+function inventoryNotice(source: InventorySource): string {
+  const messages: Record<InventorySource, string> = {
+    live: '', cached: 'Live inventory unavailable; using the last successful download.',
+    bundled: 'Live inventory unavailable; using the verified inventory included with Book Haven.',
+    mirror: 'Live inventory unavailable; using the verified GitHub snapshot.',
+    archive: 'Live inventory unavailable; using the verified Wayback snapshot.',
+    existing: 'Live inventory unavailable; kept your existing torrent list instead of replacing it with an older snapshot.'
+  }
+  return messages[source]
+}
+
 function manifestSummary(result: ManifestSyncResult): string {
-  return `${result.paused ? 'Paused. ' : ''}Added download information from ${result.indexed.toLocaleString()} torrent files. ${result.failed.toLocaleString()} could not be checked.${result.discoveryPending ? ' Run this again to check more files.' : ''}`
+  return [
+    `${result.paused ? 'Paused. ' : ''}Added download information from ${result.indexed.toLocaleString()} torrent files. ${result.failed.toLocaleString()} could not be checked.`,
+    result.inventorySource && inventoryNotice(result.inventorySource), result.inventoryWarning, result.manifestWarning,
+    result.rateLimitedUntil !== undefined ? manifestCooldownNotice(result.rateLimitedUntil)
+      : result.discoveryPending ? 'Run this again to check more files.' : ''
+  ].filter(Boolean).join(' ')
 }
 
 function importedSummary(result: { completed: number; skipped: number; paused: boolean }): string {
@@ -81,7 +98,10 @@ export function DatabaseSetupPanel({ onChanged, onActivity }: { onChanged: () =>
     try {
       if (kind === 'inventory') {
         const result = await window.databaseSetup.fetchInventory()
-        if (result) { setChosen(new Set()); setNotice(`Added ${result.count.toLocaleString()} entries to the download list.`) }
+        if (result) {
+          setChosen(new Set())
+          setNotice(`${result.count.toLocaleString()} entries in the download list. ${inventoryNotice(result.source)}`.trim())
+        }
       } else if (kind === 'prepare') {
         const result = await window.databaseSetup.prepare()
         if (result) setNotice(`${result.shards.length} metadata files available to select.${result.prepareFailures ? ` Could not check ${result.prepareFailures} torrent files. You can add a local copy below.` : ''}`)

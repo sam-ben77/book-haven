@@ -40,7 +40,8 @@ void app.whenReady().then(() => {
   const initialSettings = settings.get()
   const metadataDirectory = join(initialSettings.databaseDirectory, 'metadata')
   const work = new WorkClient({ settings: initialSettings, defaultDownloadDirectory: join(userData, 'books'),
-    bundledAria2Directory: app.isPackaged ? join(process.resourcesPath, 'aria2') : undefined
+    bundledAria2Directory: app.isPackaged ? join(process.resourcesPath, 'aria2') : undefined,
+    bundledInventoryPath: join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'torrents.json')
   }, (snapshot) => {
     for (const window of BrowserWindow.getAllWindows()) {
       if (!window.webContents.isDestroyed()) window.webContents.send('activity:change', snapshot)
@@ -132,7 +133,7 @@ void app.whenReady().then(() => {
   })
   ipcMain.handle('setup:inventory', async (event) => {
     trusted(event)
-    if (!await confirmSetup(event, 'Download the current torrent inventory?', 'Book Haven tries the live public inventory over HTTPS, then a pinned archived copy if needed. It refreshes remote release entries and keeps releases generated only from local manifests. Your catalog and library are not deleted.', 'Download inventory')) return null
+    if (!await confirmSetup(event, 'Download the current torrent inventory?', 'Book Haven tries the live public inventory over HTTPS. If it is unavailable, Book Haven keeps your existing list or uses a verified fallback, including the bundled snapshot. Locally generated releases are kept. Your catalog and library are not deleted.', 'Download inventory')) return null
     return work.call('setupInventory')
   })
   ipcMain.handle('setup:manifest', async (event, hash: unknown) => {

@@ -58,14 +58,22 @@ export const sourceFormats = {
 } as const
 export type SourceFormat = keyof typeof sourceFormats
 
-export interface ManifestSyncResult { indexed: number; failed: number; paused: boolean; discoveryPending: boolean }
+export type InventorySource = 'live' | 'cached' | 'bundled' | 'mirror' | 'archive' | 'existing'
+export interface InventorySetupResult { count: number; source: InventorySource }
+export interface ManifestSyncResult {
+  indexed: number; failed: number; paused: boolean; discoveryPending: boolean
+  inventorySource?: InventorySource
+  inventoryWarning?: string
+  manifestWarning?: string
+  rateLimitedUntil?: number
+}
 export interface LocalInventoryResult { count: number; skipped: number; indexed: number; failed: number; paused: boolean }
 export type SetupProfile = 'starter' | 'zlibrary3'
 export interface StarterResult extends SetupBuildResult { manifests?: ManifestSyncResult; manifestError?: boolean }
 
 export interface DatabaseSetupApi {
   overview(): Promise<SetupOverview>
-  fetchInventory(): Promise<{ count: number } | null>
+  fetchInventory(): Promise<InventorySetupResult | null>
   fetchManifest(btih: string): Promise<{ count: number } | null>
   prepare(): Promise<(SetupOverview & { prepareFailures: number }) | null>
   generateInventory(): Promise<LocalInventoryResult | null>

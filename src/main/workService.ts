@@ -20,6 +20,7 @@ export interface WorkOptions {
   settings: AppSettings
   defaultDownloadDirectory: string
   bundledAria2Directory?: string
+  bundledInventoryPath?: string
 }
 
 /** This service owns the writable SQLite handles. Never call it from Electron's main thread. */
@@ -55,7 +56,7 @@ export function createWorkService(options: WorkOptions, publish: (snapshot: Acti
   })
   downloadSummary = downloads.summary()
   publishDownloads()
-  const setup = new DatabaseSetup({ inventory, catalog, directory, rates: () => settings }, (value) => {
+  const setup = new DatabaseSetup({ inventory, catalog, directory, rates: () => settings, bundledInventoryPath: options.bundledInventoryPath }, (value) => {
     if (value && current?.category === 'setup') activity.progress(current.id, { kind: 'setup', value })
   })
 
@@ -65,7 +66,10 @@ export function createWorkService(options: WorkOptions, publish: (snapshot: Acti
     const done = Promise.resolve().then(() => work((value) => activity.progress(id, value))).then((result) => {
       const outcome = result && typeof result === 'object' ? result : undefined
       if (outcome && 'status' in outcome && outcome.status === 'changed') activity.finish(id, 'failed', 'The file changed. Select the original file or restart the import.')
-      else if ((result === null && pause) || (outcome && (('paused' in outcome && outcome.paused) || ('status' in outcome && outcome.status === 'paused')))) activity.finish(id, 'paused')
+      else if ((result === null && pause) || (outcome && (('paused' in outcome && outcome.paused) || ('status' in outcome && outcome.status === 'paused')))) {
+        const rateLimited = outcome && 'rateLimitedUntil' in outcome && typeof outcome.rateLimitedUntil === 'number'
+        activity.finish(id, 'paused', rateLimited ? 'A torrent source is rate limiting requests. Try again later, or import local torrent files.' : undefined)
+      }
       else activity.finish(id, 'complete')
       return result
     }, (error: unknown) => {

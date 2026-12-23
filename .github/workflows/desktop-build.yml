@@ -56,7 +56,7 @@ jobs:
           cache: npm
 
       - name: Validate release version
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: github.ref_type == 'tag'
         shell: bash
         run: |
           set -euo pipefail
@@ -144,7 +144,7 @@ jobs:
   release:
     name: Publish GitHub release
     needs: package
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -183,9 +183,23 @@ jobs:
           stage macos-arm64 dmg
           stage macos-x64 dmg
 
-          options=()
-          if [[ "$version" == *-* ]]; then options+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --title "Book Haven $GITHUB_REF_NAME" --generate-notes \
-            --notes 'The Windows installer is unsigned. macOS builds are ad hoc signed and not notarized.' \
-            "${options[@]}"
+          if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            options=()
+            if [[ "$version" == *-* ]]; then options+=(--prerelease); fi
+            # Create a draft first so a failed upload cannot publish a partial release.
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+              --verify-tag --draft --title "Book Haven $GITHUB_REF_NAME" --generate-notes \
+              --notes 'The Windows installer is unsigned. macOS builds are ad hoc signed and not notarized.' \
+              "${options[@]}"
+          fi
+          # A manually created release or a retried job must also get the verified installers.
+          gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          uploaded=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets,isDraft)
+          for asset in "${assets[@]}"; do
+            size=$(wc -c < "$asset")
+            jq -e --arg name "${asset##*/}" --argjson size "$size" \
+              '.assets | any(.name == $name and .size == $size and .state == "uploaded")' <<< "$uploaded" >/dev/null
+          done
+          if jq -e '.isDraft' <<< "$uploaded" >/dev/null; then
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
+          fi
