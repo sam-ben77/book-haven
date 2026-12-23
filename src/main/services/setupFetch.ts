@@ -179,6 +179,14 @@ async function fetchResponse(endpoint: Endpoint, signal: AbortSignal): Promise<R
       if (!canRetry) throw new SetupHttpError(response.status, retryAt)
       retries++
       await wait(ms, signal)
+      if (retryAt !== undefined) {
+        // A timer can wake before the wall-clock deadline. Finish this backoff
+        // before rechecking the shared cooldown, rather than rejecting our own retry.
+        let remaining: number
+        while ((remaining = retryAt - Date.now()) > 0) {
+          await wait(Math.min(remaining, MAX_RETRY_WAIT_MS), signal)
+        }
+      }
       continue
     }
     if (!REDIRECT.has(response.status)) throw new SetupHttpError(response.status)

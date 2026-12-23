@@ -405,14 +405,38 @@ describe('setup manifest URL and response validation', () => {
     expect(await readdir(directory)).toEqual([])
   })
 
-  it('retries a short Retry-After delay and recovers without switching resources', async () => {
+  it('retries a short Retry-After even when the timer fires before the wall-clock deadline', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
     const started = Date.now()
-    fetchMock
-      .mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '1' } }))
-      .mockResolvedValueOnce(new Response(MANIFEST))
-    await expect(manifest()).resolves.toBe(join(directory, `${HASH}.torrent`))
-    expect(Date.now() - started).toBeGreaterThanOrEqual(990)
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([REPLAY, REPLAY])
+    let waiting!: () => void
+    const backoffStarted = new Promise<void>((resolve) => {
+      waiting = resolve
+    })
+    const schedule = setTimeout
+    const timer = vi.spyOn(globalThis, 'setTimeout').mockImplementation((callback, ms, ...args) => {
+      const handle = schedule(callback, ms, ...args)
+      if (ms === 1000) waiting()
+      return handle
+    })
+    try {
+      fetchMock
+        .mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '1' } }))
+        .mockImplementationOnce(async () => {
+          expect(Date.now()).toBeGreaterThanOrEqual(started + 1000)
+          return new Response(MANIFEST)
+        })
+      const done = expect(manifest()).resolves.toBe(join(directory, `${HASH}.torrent`))
+      await backoffStarted
+      // The timeout can elapse before Date.now() reaches the advertised deadline.
+      vi.setSystemTime(started - 1)
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(fetchMock).toHaveBeenCalledOnce()
+      await vi.advanceTimersByTimeAsync(1)
+      await done
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([REPLAY, REPLAY])
+    } finally {
+      timer.mockRestore()
+    }
   })
 
   it('does not retry a long rate limit or contact a cooled-down host on the next request', async () => {
