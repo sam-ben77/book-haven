@@ -122,7 +122,7 @@ export function runAriaTorrent(
     let lastUpdate = 0
     child.stdout?.setEncoding('utf8').on('data', (chunk: string) => {
       const lines = (remainder + chunk).split(/[\r\n]+/)
-      remainder = (lines.pop() ?? '').slice(-512)
+      remainder = lines.pop()!.slice(-512)
       if (Date.now() - lastUpdate < 500) return
       for (let i = lines.length - 1; i >= 0; i--) {
         const progress = parseTorrentProgress(lines[i])

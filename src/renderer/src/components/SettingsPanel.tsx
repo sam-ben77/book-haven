@@ -31,9 +31,21 @@ const directories = [
 
 const transferFields = [
   { key: 'concurrency', label: 'Max Concurrent Downloads', hint: 'Download 1 to 4 books at a time.' },
-  { key: 'downloadKiBps', label: 'Bandwidth Limit (KiB/s, 0 = Unlimited)', hint: 'Maximum download speed per transfer.' },
-  { key: 'uploadKiBps', label: 'Upload Limit (KiB/s)', hint: 'Maximum upload speed per transfer. Use 0 for unlimited.' },
-  { key: 'retryLimit', label: 'Automatic retries', hint: 'Retry failed downloads up to 5 times. Use 0 to turn retries off.' }
+  {
+    key: 'downloadKiBps',
+    label: 'Bandwidth Limit (KiB/s, 0 = Unlimited)',
+    hint: 'Maximum download speed per transfer.'
+  },
+  {
+    key: 'uploadKiBps',
+    label: 'Upload Limit (KiB/s)',
+    hint: 'Maximum upload speed per transfer. Use 0 for unlimited.'
+  },
+  {
+    key: 'retryLimit',
+    label: 'Automatic retries',
+    hint: 'Retry failed downloads up to 5 times. Use 0 to turn retries off.'
+  }
 ] as const
 
 type Draft = Record<keyof TransferSettings, string>
@@ -86,7 +98,6 @@ export function SettingsPanel(): React.JSX.Element {
   }, [reload])
 
   async function chooseDirectory(kind: SettingsDirectoryKind): Promise<void> {
-    if (busy) return
     setBusy(true)
     setNotice(null)
     try {
@@ -143,17 +154,44 @@ export function SettingsPanel(): React.JSX.Element {
 
   return (
     <section className="@container" aria-labelledby={`${id}-title`}>
-      <PageHeading id={`${id}-title`} title="Settings" subtitle="Choose where Book Haven stores your index and downloaded books, and set transfer limits." />
-      <fieldset className="panel mb-4 flex min-w-0 flex-wrap items-center justify-between gap-3 p-4 sm:p-5" aria-labelledby={`${id}-appearance`}>
+      <PageHeading
+        id={`${id}-title`}
+        title="Settings"
+        subtitle="Choose where Book Haven stores your index and downloaded books, and set transfer limits."
+      />
+      <fieldset
+        className="panel mb-4 flex min-w-0 flex-wrap items-center justify-between gap-3 p-4 sm:p-5"
+        aria-labelledby={`${id}-appearance`}
+      >
         <div>
-          <h3 id={`${id}-appearance`} className="text-base font-semibold">Appearance</h3>
+          <h3 id={`${id}-appearance`} className="text-base font-semibold">
+            Appearance
+          </h3>
           <p className="helper mt-0.5">Choose a light or dark theme.</p>
         </div>
         <div className="flex gap-1 rounded-lg border bg-background p-1">
-          {([{ mode: 'dark', label: 'Dark', icon: Moon }, { mode: 'light', label: 'Light', icon: Sun }] as const).map(({ mode, label, icon: Icon }) => (
+          {(
+            [
+              { mode: 'dark', label: 'Dark', icon: Moon },
+              { mode: 'light', label: 'Light', icon: Sun }
+            ] as const
+          ).map(({ mode, label, icon: Icon }) => (
             <label key={mode} className="relative cursor-pointer">
-              <input type="radio" name="theme" className="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0" checked={theme === mode} onChange={() => { setTheme(mode); applyTheme(mode); storeTheme(mode) }} />
-              <span className="flex h-8 items-center gap-1.5 rounded-md px-3 text-sm text-muted-foreground hover:bg-accent peer-checked:bg-gold-wash peer-checked:text-gold-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-ring"><Icon size={15} aria-hidden="true" />{label}</span>
+              <input
+                type="radio"
+                name="theme"
+                className="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0"
+                checked={theme === mode}
+                onChange={() => {
+                  setTheme(mode)
+                  applyTheme(mode)
+                  storeTheme(mode)
+                }}
+              />
+              <span className="flex h-8 items-center gap-1.5 rounded-md px-3 text-sm text-muted-foreground hover:bg-accent peer-checked:bg-gold-wash peer-checked:text-gold-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-ring">
+                <Icon size={15} aria-hidden="true" />
+                {label}
+              </span>
             </label>
           ))}
         </div>
@@ -162,7 +200,10 @@ export function SettingsPanel(): React.JSX.Element {
       {settings && draft && (
         <div className="space-y-4">
           <section className="panel" aria-labelledby={`${id}-directories`}>
-            <h3 id={`${id}-directories`} className="flex items-center gap-2 border-b px-4 py-3 text-base font-semibold sm:px-5">
+            <h3
+              id={`${id}-directories`}
+              className="flex items-center gap-2 border-b px-4 py-3 text-base font-semibold sm:px-5"
+            >
               <Folder size={17} aria-hidden="true" className="text-gold-ink" /> Storage Locations
             </h3>
             <div className="divide-y divide-border">
@@ -170,8 +211,12 @@ export function SettingsPanel(): React.JSX.Element {
                 <div key={kind} className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
                   <div className="min-w-0 flex-1 basis-64">
                     <h4 className="text-sm font-semibold">{label}</h4>
-                    <p className="helper mt-1" id={`${id}-${kind}-hint`}>{hint}</p>
-                    <p className="mt-2 w-fit max-w-full rounded-md bg-muted px-2 py-1 text-xs [overflow-wrap:anywhere]">{settings[key]}</p>
+                    <p className="helper mt-1" id={`${id}-${kind}-hint`}>
+                      {hint}
+                    </p>
+                    <p className="mt-2 w-fit max-w-full rounded-md bg-muted px-2 py-1 text-xs [overflow-wrap:anywhere]">
+                      {settings[key]}
+                    </p>
                   </div>
                   <Button
                     type="button"
@@ -188,7 +233,12 @@ export function SettingsPanel(): React.JSX.Element {
           </section>
 
           <form onSubmit={(event) => void save(event)} className="panel">
-            <h3 id={`${id}-transfers`} className="flex items-center gap-2 border-b px-4 py-3 text-base font-semibold sm:px-5"><SlidersHorizontal size={17} aria-hidden="true" className="text-gold-ink" /> Transfers</h3>
+            <h3
+              id={`${id}-transfers`}
+              className="flex items-center gap-2 border-b px-4 py-3 text-base font-semibold sm:px-5"
+            >
+              <SlidersHorizontal size={17} aria-hidden="true" className="text-gold-ink" /> Transfers
+            </h3>
             <fieldset disabled={busy} className="min-w-0 p-4 sm:px-5" aria-labelledby={`${id}-transfers`}>
               <div className="grid gap-x-6 gap-y-4 @lg:grid-cols-2">
                 {transferFields.map(({ key, label, hint }) => {

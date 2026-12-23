@@ -19,8 +19,9 @@ const languageNames = new Intl.DisplayNames(['en'], { type: 'language' })
 
 function languageCodes(code: string): string[] {
   if (!Object.hasOwn(bookLanguages, code)) return [code]
-  const name = languageNames.of(code)?.toLowerCase().replaceAll(' ', '')
-  return [code, ...bookLanguages[code], ...(name ? [name] : [])]
+  // Intl falls back to the code itself, so every listed code has a name.
+  const name = languageNames.of(code)!.toLowerCase().replaceAll(' ', '')
+  return [code, ...bookLanguages[code], name]
 }
 
 export const collectionFilter = `(@collection = '' OR EXISTS (SELECT 1 FROM book_collections c WHERE c.collection = @collection AND c.book_id = b.id))`

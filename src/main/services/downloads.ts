@@ -414,8 +414,8 @@ export class DownloadQueue {
     )
   }
 
-  private digest(id: string): string | null {
-    return bookMd5(id) ?? getZlib3FileMapping(this.deps.catalog, id)?.md5 ?? null
+  private digest(id: string): string | undefined {
+    return bookMd5(id) ?? getZlib3FileMapping(this.deps.catalog, id)?.md5
   }
 
   private job(id: string): Job {

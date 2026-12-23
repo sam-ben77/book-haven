@@ -21,19 +21,33 @@ interface Release {
 const MIXED_GROUP = 'aa_derived_mirror_metadata'
 const MIXED_RELEASE = /^aa_derived_mirror_metadata_([0-9]{8})\.torrent$/
 const RAW_PREFIX = 'annas_archive_meta__aacid__'
-const RAW_RELEASE = /^annas_archive_meta__aacid__([a-z0-9_]+)__([0-9]{8}T[0-9]{6}Z)--([a-zA-Z0-9]+)\.[a-z0-9.]+\.torrent$/
+const RAW_RELEASE =
+  /^annas_archive_meta__aacid__([a-z0-9_]+)__([0-9]{8}T[0-9]{6}Z)--([a-zA-Z0-9]+)\.[a-z0-9.]+\.torrent$/
 
-const excludedGroups = new Set(['gbooks', 'worldcat', 'magzdb', 'nexusstc', 'scihub', 'aa_magazines', 'libgen_li_magazines'])
+const excludedGroups = new Set([
+  'gbooks',
+  'worldcat',
+  'magzdb',
+  'nexusstc',
+  'scihub',
+  'aa_magazines',
+  'libgen_li_magazines'
+])
 // Recognized cover, periodical/article and bibliographic-only datasets. Other
 // unfamiliar metadata is discoverable, but is never an automatic importer input.
-const excludedName = /(?:^|[_.-])(?:covers?|thumbs?|journals?|articles?|magzdb|newsarch_magz|nexusstc|scihub|worldcat|gbooks|isbndb|isbngrp|cerlalc|goodreads)(?:[_.-]|$)/i
+const excludedName =
+  /(?:^|[_.-])(?:covers?|thumbs?|journals?|articles?|magzdb|newsarch_magz|nexusstc|scihub|worldcat|gbooks|isbndb|isbngrp|cerlalc|goodreads)(?:[_.-]|$)/i
 
 const rawCollections: Readonly<Record<string, string>> = {
-  duxiu: 'DuXiu', hathitrust: 'HathiTrust', ia2: 'Internet Archive', zlib3: 'Z-Library', upload: 'Uploads'
+  duxiu: 'DuXiu',
+  hathitrust: 'HathiTrust',
+  ia2: 'Internet Archive',
+  zlib3: 'Z-Library',
+  upload: 'Uploads'
 }
 
+/** Callers pass exactly eight digits, already matched by their name or stamp pattern. */
 function validDate(value: string): boolean {
-  if (!/^[0-9]{8}$/.test(value)) return false
   const iso = `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`
   const ms = Date.parse(iso)
   return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === iso
@@ -44,13 +58,20 @@ function validStamp(value: string): boolean {
 }
 
 function candidates(db: Database.Database): Release[] {
-  return db.prepare(`SELECT r.btih, r.name, r.group_name AS "group", r.is_metadata AS isMetadata, r.data_size AS size
+  return db
+    .prepare(
+      `SELECT r.btih, r.name, r.group_name AS "group", r.is_metadata AS isMetadata, r.data_size AS size
     FROM releases r LEFT JOIN release_sources s USING(btih)
     WHERE (r.is_metadata = 1 OR r.group_name IN (?, 'local')) AND COALESCE(s.obsolete, 0) = 0
-    ORDER BY r.name, r.btih`).all(MIXED_GROUP) as Release[]
+    ORDER BY r.name, r.btih`
+    )
+    .all(MIXED_GROUP) as Release[]
 }
 
-function entry(release: Release, classification: Pick<MetadataPlanEntry, 'collection' | 'mode' | 'role' | 'reason'>): MetadataPlanEntry {
+function entry(
+  release: Release,
+  classification: Pick<MetadataPlanEntry, 'collection' | 'mode' | 'role' | 'reason'>
+): MetadataPlanEntry {
   const { btih, name, group, size } = release
   return { btih, name, group, size, ...classification }
 }
@@ -78,14 +99,22 @@ function rawEntry(release: Release, descriptor: RawDescriptor): MetadataPlanEntr
   const family = stem.replace(/_(?:acsmpdf_)?(?:records|files)$/, '')
   const collection = Object.hasOwn(rawCollections, family) ? rawCollections[family] : family
   return entry(release, {
-    collection, mode: 'review', role,
-    reason: role === 'file-map' ? `File mapping (${stem}), not a catalog record import. Raw layout unverified; unavailable for automatic import.`
-      : role === 'records' ? `Raw ${stem} records; no verified parser for this release layout. Unavailable for automatic import.`
-        : `Unverified metadata collection (${stem}); unavailable for automatic import.`
+    collection,
+    mode: 'review',
+    role,
+    reason:
+      role === 'file-map'
+        ? `File mapping (${stem}), not a catalog record import. Raw layout unverified; unavailable for automatic import.`
+        : role === 'records'
+          ? `Raw ${stem} records; no verified parser for this release layout. Unavailable for automatic import.`
+          : `Unverified metadata collection (${stem}); unavailable for automatic import.`
   })
 }
 
-interface DatedRaw { release: Release; descriptor: RawDescriptor }
+interface DatedRaw {
+  release: Release
+  descriptor: RawDescriptor
+}
 
 /** Suppress a dated dump if another current dump of that same kind covers its entire time range.
  * Distinct disjoint windows may be independent releases. Duplicate live windows are ambiguous,
@@ -101,7 +130,11 @@ function currentRaw(rows: DatedRaw[]): DatedRaw[] {
   }
   const suppressed = new Set<DatedRaw>()
   for (const family of windows.values()) {
-    family.sort((a, b) => b.descriptor.end.localeCompare(a.descriptor.end) || a.descriptor.start.localeCompare(b.descriptor.start))
+    family.sort(
+      (a, b) =>
+        b.descriptor.end.localeCompare(a.descriptor.end) ||
+        a.descriptor.start.localeCompare(b.descriptor.start)
+    )
     let earliestStart: string | undefined
     for (let i = 0; i < family.length; i++) {
       const row = family[i]
@@ -141,32 +174,53 @@ export function planMetadata(db: Database.Database): MetadataPlanEntry[] {
     const basename = name.endsWith('.torrent') ? name.slice(0, -'.torrent'.length) : ''
     const file = classifyMetadataFile(basename)
     if (file) {
-      if (counts.get(name) === 1) native.push(entry(release, {
-        collection: file.collection, mode: file.mode, role: file.role,
-        reason: file.role === 'file-map' ? 'Gzip CSV file map; links existing catalog records, does not import books.'
-          : 'Known metadata basename; verify the manifest and parser layout before importing records.'
-      }))
+      if (counts.get(name) === 1)
+        native.push(
+          entry(release, {
+            collection: file.collection,
+            mode: file.mode,
+            role: file.role,
+            reason:
+              file.role === 'file-map'
+                ? 'Gzip CSV file map; links existing catalog records, does not import books.'
+                : 'Known metadata basename; verify the manifest and parser layout before importing records.'
+          })
+        )
       continue
     }
     if (isZlib3MapPart(basename)) {
-      review.push(entry(release, {
-        collection: 'Z-Library 3 file links', mode: 'review', role: 'file-map',
-        reason: 'Z-Library 3 file-map fragment; the importer does not merge multiple parts.'
-      }))
+      review.push(
+        entry(release, {
+          collection: 'Z-Library 3 file links',
+          mode: 'review',
+          role: 'file-map',
+          reason: 'Z-Library 3 file-map fragment; the importer does not merge multiple parts.'
+        })
+      )
       continue
     }
     const descriptor = rawDescriptor(name)
     if (descriptor) {
       raw.push({ release, descriptor })
     } else if (isMetadata && counts.get(name) === 1) {
-      review.push(entry(release, {
-        collection: group || 'Unclassified metadata', mode: 'review', role: 'unknown',
-        reason: 'Inventory marks this as metadata, but no supported format is recognized; unavailable for automatic import.'
-      }))
+      review.push(
+        entry(release, {
+          collection: group || 'Unclassified metadata',
+          mode: 'review',
+          role: 'unknown',
+          reason:
+            'Inventory marks this as metadata, but no supported format is recognized; unavailable for automatic import.'
+        })
+      )
     } else if (group === 'local' && name.startsWith(RAW_PREFIX) && counts.get(name) === 1) {
-      review.push(entry(release, {
-        collection: 'Unclassified metadata', mode: 'review', role: 'unknown', reason: 'Raw metadata filename; unrecognized release layout.'
-      }))
+      review.push(
+        entry(release, {
+          collection: 'Unclassified metadata',
+          mode: 'review',
+          role: 'unknown',
+          reason: 'Raw metadata filename; unrecognized release layout.'
+        })
+      )
     }
   }
 
@@ -179,16 +233,25 @@ export function planMetadata(db: Database.Database): MetadataPlanEntry[] {
   if (latestMixed) {
     const { name: currentName } = latestMixed
     if (counts.get(currentName) === 1) {
-      native.unshift(entry(latestMixed, {
-        collection: 'Anna’s Archive books', mode: 'native', role: 'mixed',
-        reason: 'Current mixed metadata release; inspect its manifest and select only supported record shards or file maps, never the entire torrent.'
-      }))
+      native.unshift(
+        entry(latestMixed, {
+          collection: 'Anna’s Archive books',
+          mode: 'native',
+          role: 'mixed',
+          reason:
+            'Current mixed metadata release; inspect its manifest and select only supported record shards or file maps, never the entire torrent.'
+        })
+      )
     } else {
       for (const release of rows.filter(({ name }) => name === currentName)) {
-        review.push(entry(release, {
-          collection: 'Anna’s Archive books', mode: 'review', role: 'mixed',
-          reason: 'Conflicting current mixed release hashes; unavailable for automatic import.'
-        }))
+        review.push(
+          entry(release, {
+            collection: 'Anna’s Archive books',
+            mode: 'review',
+            role: 'mixed',
+            reason: 'Conflicting current mixed release hashes; unavailable for automatic import.'
+          })
+        )
       }
     }
   }

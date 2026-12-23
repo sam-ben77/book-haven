@@ -18,7 +18,7 @@ import {
 
 const displayLanguage = new Intl.DisplayNames(['en'], { type: 'language', fallback: 'code' })
 const languages = Object.keys(bookLanguages)
-  .map((code) => ({ code, label: displayLanguage.of(code) ?? code }))
+  .map((code) => ({ code, label: displayLanguage.of(code)! }))
   .sort((a, b) => a.label.localeCompare(b.label))
 const searchPlaceholder = 'Search by title, author, or ISBN...'
 

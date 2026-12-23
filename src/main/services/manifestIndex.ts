@@ -16,26 +16,51 @@ export function initializeManifestLocations(db: Database.Database): void {
 
 export function getManifestLocation(db: Database.Database, btih: string): string | undefined {
   initializeManifestLocations(db)
-  return (db.prepare('SELECT path FROM manifest_locations WHERE btih = ?').get(btih) as { path: string } | undefined)?.path
+  return (
+    db.prepare('SELECT path FROM manifest_locations WHERE btih = ?').get(btih) as { path: string } | undefined
+  )?.path
 }
 
 type Value = Buffer | number | Value[] | Map<string, Value>
-export interface ManifestFile { index: number; size: number; md5: string | null }
-interface IndexedFile extends ManifestFile { archivePath?: string; metadataName?: string; nativePath?: string }
-export interface ManifestMatch extends ManifestFile { btih: string; name: string; group: string; nativePath?: string }
-export interface ArchiveMatch extends ManifestMatch { archivePath: string; member: string }
+export interface ManifestFile {
+  index: number
+  size: number
+  md5: string | null
+}
+interface IndexedFile extends ManifestFile {
+  archivePath?: string
+  metadataName?: string
+  nativePath?: string
+}
+export interface ManifestMatch extends ManifestFile {
+  btih: string
+  name: string
+  group: string
+  nativePath?: string
+}
+export interface ArchiveMatch extends ManifestMatch {
+  archivePath: string
+  member: string
+}
 
-const get = (dict: Map<string, Value>, key: string): Value | undefined => dict.get(Buffer.from(key).toString('hex'))
+const get = (dict: Map<string, Value>, key: string): Value | undefined =>
+  dict.get(Buffer.from(key).toString('hex'))
 
 /** Parse a bounded v1 manifest and hash the original encoded info dictionary. */
 export function parseManifest(bytes: Buffer, expectedBtih: string): ManifestFile[] {
-  return inspectManifest(bytes, expectedBtih, false).files.map(({ index, size, md5 }) => ({ index, size, md5 }))
+  return inspectManifest(bytes, expectedBtih, false).files.map(({ index, size, md5 }) => ({
+    index,
+    size,
+    md5
+  }))
 }
 
 /** Keep exact info bytes, but omit unneeded root fields such as web seeds. */
-export function prepareTransferManifest(bytes: Buffer, expectedBtih: string): { files: IndexedFile[]; bytes: Buffer; pieceLength: number } {
+export function prepareTransferManifest(
+  bytes: Buffer,
+  expectedBtih: string
+): { files: IndexedFile[]; bytes: Buffer; pieceLength: number } {
   const { files, transferBytes, pieceLength } = inspectManifest(bytes, expectedBtih, true)
-  if (!transferBytes) throw new Error('Could not prepare the torrent manifest.')
   return { files, bytes: transferBytes, pieceLength }
 }
 
@@ -43,14 +68,36 @@ export function inspectLocalManifest(bytes: Buffer): { btih: string; name: strin
   return inspectManifest(bytes, undefined, false)
 }
 
-function inspectManifest(bytes: Buffer, expectedBtih: string | undefined, transfer: boolean): { btih: string; name: string; files: IndexedFile[]; transferBytes?: Buffer; pieceLength: number } {
-  if (expectedBtih !== undefined && !/^[a-f0-9]{40}$/i.test(expectedBtih)) throw new Error('Invalid expected infohash.')
-  if (!Buffer.isBuffer(bytes) || bytes.length === 0 || bytes.length > MAX_BYTES) throw new Error('Invalid manifest size.')
+interface InspectedManifest {
+  btih: string
+  name: string
+  files: IndexedFile[]
+  transferBytes?: Buffer
+  pieceLength: number
+}
+
+function inspectManifest(
+  bytes: Buffer,
+  expectedBtih: string | undefined,
+  transfer: true
+): InspectedManifest & { transferBytes: Buffer }
+function inspectManifest(bytes: Buffer, expectedBtih: string | undefined, transfer: false): InspectedManifest
+function inspectManifest(
+  bytes: Buffer,
+  expectedBtih: string | undefined,
+  transfer: boolean
+): InspectedManifest {
+  if (expectedBtih !== undefined && !/^[a-f0-9]{40}$/i.test(expectedBtih))
+    throw new Error('Invalid expected infohash.')
+  if (!Buffer.isBuffer(bytes) || bytes.length === 0 || bytes.length > MAX_BYTES)
+    throw new Error('Invalid manifest size.')
   let pos = 0
   let nodes = 0
   let infoStart = -1
   let infoEnd = -1
-  const invalid = (): never => { throw new Error('Invalid torrent manifest.') }
+  const invalid = (): never => {
+    throw new Error('Invalid torrent manifest.')
+  }
   function parse(depth: number): Value {
     if (++nodes > MAX_NODES || depth > MAX_DEPTH || pos >= bytes.length) return invalid()
     const c = bytes[pos]
@@ -58,7 +105,8 @@ function inspectManifest(bytes: Buffer, expectedBtih: string | undefined, transf
       const start = pos
       while (pos < bytes.length && bytes[pos] >= 48 && bytes[pos] <= 57) pos++
       const digits = bytes.toString('ascii', start, pos)
-      if (digits.length > 9 || (digits.length > 1 && digits[0] === '0') || bytes[pos++] !== 58) return invalid()
+      if (digits.length > 9 || (digits.length > 1 && digits[0] === '0') || bytes[pos++] !== 58)
+        return invalid()
       const length = Number(digits)
       if (length > bytes.length - pos) return invalid()
       const result = bytes.subarray(pos, pos + length)
@@ -92,7 +140,10 @@ function inspectManifest(bytes: Buffer, expectedBtih: string | undefined, transf
         if (values.has(keyString)) return invalid()
         const start = pos
         const value = parse(depth + 1)
-        if (depth === 0 && key.equals(Buffer.from('info'))) { infoStart = start; infoEnd = pos }
+        if (depth === 0 && key.equals(Buffer.from('info'))) {
+          infoStart = start
+          infoEnd = pos
+        }
         values.set(keyString, value)
       }
       if (bytes[pos++] !== 101) return invalid()
@@ -105,18 +156,28 @@ function inspectManifest(bytes: Buffer, expectedBtih: string | undefined, transf
   const info = root.get(Buffer.from('info').toString('hex'))
   if (!(info instanceof Map)) return invalid()
   const btih = createHash('sha1').update(bytes.subarray(infoStart, infoEnd)).digest('hex')
-  if (expectedBtih !== undefined && btih !== expectedBtih.toLowerCase()) throw new Error('Torrent infohash mismatch.')
+  if (expectedBtih !== undefined && btih !== expectedBtih.toLowerCase())
+    throw new Error('Torrent infohash mismatch.')
   const name = get(info, 'name')
   if (transfer) {
     checkTransferComponent(name)
     const alternateName = get(info, 'name.utf-8')
     if (alternateName !== undefined) checkTransferComponent(alternateName)
-    if (get(info, 'meta version') !== undefined || get(info, 'file tree') !== undefined) throw new Error('Only v1 torrents are supported for transfers.')
+    if (get(info, 'meta version') !== undefined || get(info, 'file tree') !== undefined)
+      throw new Error('Only v1 torrents are supported for transfers.')
     checkTransferAttributes(info)
   }
   const pieces = get(info, 'pieces')
   const pieceLength = get(info, 'piece length')
-  if (!Buffer.isBuffer(name) || !validComponent(name) || !Buffer.isBuffer(pieces) || pieces.length % 20 !== 0 || typeof pieceLength !== 'number' || pieceLength <= 0) return invalid()
+  if (
+    !Buffer.isBuffer(name) ||
+    !validComponent(name) ||
+    !Buffer.isBuffer(pieces) ||
+    pieces.length % 20 !== 0 ||
+    typeof pieceLength !== 'number' ||
+    pieceLength <= 0
+  )
+    return invalid()
   const files = get(info, 'files')
   const length = get(info, 'length')
   const result: IndexedFile[] = []
@@ -126,20 +187,35 @@ function inspectManifest(bytes: Buffer, expectedBtih: string | undefined, transf
     total += size
     const filename = path[path.length - 1]
     const matches = [...filename.toString('latin1').matchAll(/(?<![a-f0-9])([a-f0-9]{32})(?![a-f0-9])/gi)]
-    const nativePath = path.every((part) => Buffer.from(part.toString('utf8')).equals(part)) ? path.map((part) => part.toString('utf8')).join('/') : undefined
+    const nativePath = path.every((part) => Buffer.from(part.toString('utf8')).equals(part))
+      ? path.map((part) => part.toString('utf8')).join('/')
+      : undefined
     const archivePath = bookArchiveFormat(filename.toString('latin1')) ? nativePath : undefined
     const base = filename.toString('utf8')
     // Keep legacy manual AA shard browsing; guided selection uses the shared format classifier.
     const native = /^aarecords(?:__[a-z0-9_-]+)?\.jsonl?(?:\.gz)?$/i.test(base)
     const metadataName = native || classifyMetadataFile(base) || isZlib3MapPart(base) ? base : undefined
-    result.push({ index: result.length + 1, size, md5: matches.length === 1 ? matches[0][1].toLowerCase() : null, ...(archivePath ? { archivePath } : {}), ...(metadataName ? { metadataName } : {}), ...(nativePath ? { nativePath } : {}) })
+    result.push({
+      index: result.length + 1,
+      size,
+      md5: matches.length === 1 ? matches[0][1].toLowerCase() : null,
+      ...(archivePath ? { archivePath } : {}),
+      ...(metadataName ? { metadataName } : {}),
+      ...(nativePath ? { nativePath } : {})
+    })
   }
   if (files !== undefined) {
-    if (length !== undefined || !Array.isArray(files) || files.length === 0 || files.length > MAX_FILES) return invalid()
+    if (length !== undefined || !Array.isArray(files) || files.length === 0 || files.length > MAX_FILES)
+      return invalid()
     for (const file of files) {
       if (!(file instanceof Map)) return invalid()
       const path = get(file, 'path')
-      if (!Array.isArray(path) || path.length === 0 || !path.every((part) => Buffer.isBuffer(part) && validComponent(part))) return invalid()
+      if (
+        !Array.isArray(path) ||
+        path.length === 0 ||
+        !path.every((part) => Buffer.isBuffer(part) && validComponent(part))
+      )
+        return invalid()
       if (transfer) {
         checkTransferAttributes(file)
         path.forEach(checkTransferComponent)
@@ -155,18 +231,33 @@ function inspectManifest(bytes: Buffer, expectedBtih: string | undefined, transf
     add(length, [name])
   }
   if (Math.ceil(total / pieceLength) !== pieces.length / 20) return invalid()
-  return { btih, name: name.toString('utf8'), files: result, pieceLength, transferBytes: transfer ? transferEnvelope(root, bytes.subarray(infoStart, infoEnd)) : undefined }
+  return {
+    btih,
+    name: name.toString('utf8'),
+    files: result,
+    pieceLength,
+    transferBytes: transfer ? transferEnvelope(root, bytes.subarray(infoStart, infoEnd)) : undefined
+  }
 }
 
 function checkTransferComponent(value: Value | undefined): void {
   if (!Buffer.isBuffer(value) || !validComponent(value)) throw new Error('Unsafe torrent path.')
   const text = value.toString('utf8')
-  if (!Buffer.from(text).equals(value) || /[:<>"|?*\x01-\x1f\x7f]|[. ]$/u.test(text) || /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]) *(?:\.|$)/i.test(text)) throw new Error('Unsupported torrent path.')
+  if (
+    !Buffer.from(text).equals(value) ||
+    /[:<>"|?*\x01-\x1f\x7f]|[. ]$/u.test(text) ||
+    /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]) *(?:\.|$)/i.test(text)
+  )
+    throw new Error('Unsupported torrent path.')
 }
 
 function checkTransferAttributes(dict: Map<string, Value>): void {
   const attr = get(dict, 'attr')
-  if (get(dict, 'symlink path') !== undefined || (attr !== undefined && (!Buffer.isBuffer(attr) || attr.includes(108)))) throw new Error('Torrent links are not supported.')
+  if (
+    get(dict, 'symlink path') !== undefined ||
+    (attr !== undefined && (!Buffer.isBuffer(attr) || attr.includes(108)))
+  )
+    throw new Error('Torrent links are not supported.')
 }
 
 function transferEnvelope(root: Map<string, Value>, info: Buffer): Buffer {
@@ -176,8 +267,15 @@ function transferEnvelope(root: Map<string, Value>, info: Buffer): Buffer {
     if (!Buffer.from(text).equals(value) || /\s|[\x00-\x1f\x7f]/u.test(text)) return null
     try {
       const url = new URL(text)
-      return ['http:', 'https:', 'udp:'].includes(url.protocol) && url.hostname && !url.username && !url.password ? value : null
-    } catch { return null }
+      return ['http:', 'https:', 'udp:'].includes(url.protocol) &&
+        url.hostname &&
+        !url.username &&
+        !url.password
+        ? value
+        : null
+    } catch {
+      return null
+    }
   }
   const str = (value: Buffer): Buffer => Buffer.concat([Buffer.from(`${value.length}:`), value])
   const parts: Buffer[] = [Buffer.from('d')]
@@ -185,7 +283,19 @@ function transferEnvelope(root: Map<string, Value>, info: Buffer): Buffer {
   if (announce) parts.push(Buffer.from('8:announce'), str(announce))
   const tiers = get(root, 'announce-list')
   if (Array.isArray(tiers)) {
-    const trackers = tiers.slice(0, 32).flatMap((tier) => Array.isArray(tier) ? [tier.slice(0, 32).map(tracker).filter((url): url is Buffer => url !== null)] : []).filter((tier) => tier.length)
+    const trackers = tiers
+      .slice(0, 32)
+      .flatMap((tier) =>
+        Array.isArray(tier)
+          ? [
+              tier
+                .slice(0, 32)
+                .map(tracker)
+                .filter((url): url is Buffer => url !== null)
+            ]
+          : []
+      )
+      .filter((tier) => tier.length)
     if (trackers.length) {
       parts.push(Buffer.from('13:announce-listl'))
       for (const tier of trackers) parts.push(Buffer.from('l'), ...tier.map(str), Buffer.from('e'))
@@ -196,15 +306,29 @@ function transferEnvelope(root: Map<string, Value>, info: Buffer): Buffer {
 }
 
 function validComponent(value: Buffer): boolean {
-  return value.length > 0 && !value.includes(0) && !value.includes(47) && !value.includes(92) && !value.equals(Buffer.from('.')) && !value.equals(Buffer.from('..'))
+  return (
+    value.length > 0 &&
+    !value.includes(0) &&
+    !value.includes(47) &&
+    !value.includes(92) &&
+    !value.equals(Buffer.from('.')) &&
+    !value.equals(Buffer.from('..'))
+  )
 }
 
 /** Read at most 128 MiB from a local regular file, even if it grows while reading. */
 export function readLocalManifest(path: string): Buffer {
   const before = lstatSync(path, { bigint: true })
-  if (!before.isFile() || before.size === 0n || before.size > BigInt(MAX_BYTES)) throw new Error('Invalid manifest file size or type.')
+  if (!before.isFile() || before.size === 0n || before.size > BigInt(MAX_BYTES))
+    throw new Error('Invalid manifest file size or type.')
   const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0))
-  const same = (stat: typeof before): boolean => stat.isFile() && stat.ino === before.ino && stat.dev === before.dev && stat.size === before.size && stat.mtimeNs === before.mtimeNs && stat.ctimeNs === before.ctimeNs
+  const same = (stat: typeof before): boolean =>
+    stat.isFile() &&
+    stat.ino === before.ino &&
+    stat.dev === before.dev &&
+    stat.size === before.size &&
+    stat.mtimeNs === before.mtimeNs &&
+    stat.ctimeNs === before.ctimeNs
   try {
     if (!same(fstatSync(fd, { bigint: true }))) throw new Error('The manifest changed while opening it.')
     const bytes = Buffer.allocUnsafe(Number(before.size))
@@ -213,9 +337,12 @@ export function readLocalManifest(path: string): Buffer {
       if (!count) throw new Error('The manifest changed while reading it.')
       offset += count
     }
-    if (!same(fstatSync(fd, { bigint: true })) || !same(lstatSync(path, { bigint: true }))) throw new Error('The manifest changed while reading it.')
+    if (!same(fstatSync(fd, { bigint: true })) || !same(lstatSync(path, { bigint: true })))
+      throw new Error('The manifest changed while reading it.')
     return bytes
-  } finally { closeSync(fd) }
+  } finally {
+    closeSync(fd)
+  }
 }
 
 /** Atomically replace one release's index after complete verification. */
@@ -254,7 +381,8 @@ export function indexManifest(db: Database.Database, expectedBtih: string, path:
     for (const file of files) {
       insert.run(hash, file.index, file.size, file.md5)
       if (file.archivePath) insertArchive.run(hash, file.index, file.archivePath)
-      if (file.nativePath) insertPath.run(hash, file.index, file.nativePath, file.nativePath.split('/').at(-1))
+      if (file.nativePath)
+        insertPath.run(hash, file.index, file.nativePath, file.nativePath.split('/').at(-1))
       if (file.metadataName) insertMetadata.run(hash, file.index, file.metadataName)
     }
     initializeManifestLocations(db)
@@ -266,40 +394,74 @@ export function indexManifest(db: Database.Database, expectedBtih: string, path:
 /** MD5 is a filename candidate only, not a verification of file contents. */
 export function lookupManifestMd5(db: Database.Database, md5: string): ManifestMatch[] {
   if (!/^[a-f0-9]{32}$/i.test(md5)) throw new Error('Invalid MD5.')
-  const exists = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'manifest_files'").get()
+  const exists = db
+    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'manifest_files'")
+    .get()
   if (!exists) return []
-  const sourced = !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'release_sources'").get()
-  return db.prepare(`SELECT f.btih, r.name, r.group_name AS "group", f.file_index AS "index", f.size, f.md5
+  const sourced = !!db
+    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'release_sources'")
+    .get()
+  return db
+    .prepare(
+      `SELECT f.btih, r.name, r.group_name AS "group", f.file_index AS "index", f.size, f.md5
     FROM manifest_files f JOIN releases r ON r.btih = f.btih COLLATE NOCASE
     ${sourced ? 'LEFT JOIN release_sources s ON s.btih = f.btih' : ''}
-    WHERE f.md5 = ? AND r.is_metadata = 0 ${sourced ? 'AND COALESCE(s.obsolete, 0) = 0' : ''} ORDER BY r.name, f.file_index`).all(md5.toLowerCase()) as ManifestMatch[]
+    WHERE f.md5 = ? AND r.is_metadata = 0 ${sourced ? 'AND COALESCE(s.obsolete, 0) = 0' : ''} ORDER BY r.name, f.file_index`
+    )
+    .all(md5.toLowerCase()) as ManifestMatch[]
 }
 
 export function lookupManifestArchive(db: Database.Database, btih: string, path: string): ManifestMatch[] {
-  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='manifest_archives'").get()) return []
-  return db.prepare(`SELECT f.btih, r.name, r.group_name AS "group", f.file_index AS "index", f.size, f.md5
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='manifest_archives'").get())
+    return []
+  return db
+    .prepare(
+      `SELECT f.btih, r.name, r.group_name AS "group", f.file_index AS "index", f.size, f.md5
     FROM releases r JOIN manifest_archives a ON a.btih = r.btih COLLATE NOCASE
     JOIN manifest_files f ON f.btih = a.btih AND f.file_index = a.file_index
-    WHERE a.btih = ? AND a.path = ? LIMIT 2`).all(btih, path) as ManifestMatch[]
+    WHERE a.btih = ? AND a.path = ? LIMIT 2`
+    )
+    .all(btih, path) as ManifestMatch[]
 }
 
-export function lookupManifestPath(db: Database.Database, btih: string, path: string, basenameOnly = false): ManifestMatch[] {
+export function lookupManifestPath(
+  db: Database.Database,
+  btih: string,
+  path: string,
+  basenameOnly = false
+): ManifestMatch[] {
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='manifest_paths'").get()) return []
-  return db.prepare(`SELECT f.btih, r.name, r.group_name AS "group", f.file_index AS "index", f.size, f.md5, p.path AS nativePath
+  return db
+    .prepare(
+      `SELECT f.btih, r.name, r.group_name AS "group", f.file_index AS "index", f.size, f.md5, p.path AS nativePath
     FROM manifest_paths p JOIN manifest_files f USING(btih, file_index) JOIN releases r ON r.btih = p.btih COLLATE NOCASE
-    WHERE p.btih = ? AND ${basenameOnly ? 'p.basename' : 'p.path'} = ? LIMIT 2`).all(btih, path) as ManifestMatch[]
+    WHERE p.btih = ? AND ${basenameOnly ? 'p.basename' : 'p.path'} = ? LIMIT 2`
+    )
+    .all(btih, path) as ManifestMatch[]
 }
 
-export function lookupUniqueManifestBasename(db: Database.Database, btih: string, name: string): ManifestMatch[] {
+export function lookupUniqueManifestBasename(
+  db: Database.Database,
+  btih: string,
+  name: string
+): ManifestMatch[] {
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='manifest_paths'").get()) return []
-  return db.prepare(`SELECT f.btih, r.name, r.group_name AS "group", f.file_index AS "index", f.size, f.md5, p.path AS nativePath
+  return db
+    .prepare(
+      `SELECT f.btih, r.name, r.group_name AS "group", f.file_index AS "index", f.size, f.md5, p.path AS nativePath
     FROM manifest_paths p JOIN manifest_files f USING(btih, file_index) JOIN releases r ON r.btih = p.btih COLLATE NOCASE
     LEFT JOIN release_sources s ON s.btih = p.btih
-    WHERE p.btih = ? AND p.basename = ? AND COALESCE(s.obsolete, 0) = 0 LIMIT 2`).all(btih, name) as ManifestMatch[]
+    WHERE p.btih = ? AND p.basename = ? AND COALESCE(s.obsolete, 0) = 0 LIMIT 2`
+    )
+    .all(btih, name) as ManifestMatch[]
 }
 
 export function lookupManifestReleaseMd5(db: Database.Database, btih: string, md5: string): ManifestMatch[] {
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='manifest_files'").get()) return []
-  return db.prepare(`SELECT f.btih, r.name, r.group_name AS "group", f.file_index AS "index", f.size, f.md5
-    FROM manifest_files f JOIN releases r ON r.btih = f.btih COLLATE NOCASE WHERE f.btih = ? AND f.md5 = ? LIMIT 2`).all(btih, md5) as ManifestMatch[]
+  return db
+    .prepare(
+      `SELECT f.btih, r.name, r.group_name AS "group", f.file_index AS "index", f.size, f.md5
+    FROM manifest_files f JOIN releases r ON r.btih = f.btih COLLATE NOCASE WHERE f.btih = ? AND f.md5 = ? LIMIT 2`
+    )
+    .all(btih, md5) as ManifestMatch[]
 }
